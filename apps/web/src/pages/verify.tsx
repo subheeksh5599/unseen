@@ -6,6 +6,39 @@ import { addressUrl, checkDisclosure, type CheckedPayment } from "@/lib/store";
 import { short, tusd, when } from "@/lib/format";
 import { disclosureFromJson, type DisclosurePackage } from "@unseen/core";
 
+const CHECKS = [
+  { title: "The payment was announced on chain", body: "The transaction in the file holds an Unseen announcement for this exact one-time address, made by UnseenPay as the money moved." },
+  { title: "The secret matches the announcement", body: "The per-payment secret in the file reproduces the announcement's view tag. A guessed or edited secret fails here." },
+  { title: "The address belongs to this recipient", body: "The recipient's published key plus that secret derives this one-time address. Claiming someone else's payment would mean breaking elliptic curves." },
+];
+
+function Checks({ result }: { result: { registryMatches: boolean; payments: CheckedPayment[] } | null }) {
+  const n = result?.payments.length ?? 0;
+  const ok = result?.payments.filter((p) => p.ok).length ?? 0;
+  return (
+    <Panel className="p-0">
+      <div className="border-b px-5 py-3">
+        <h2 className="font-medium">What gets checked</h2>
+        <p className="text-sm text-muted-foreground">You learn the payments in the file. Nothing about any other payment to the same person.</p>
+      </div>
+      <ol>
+        {CHECKS.map((c, i) => (
+          <li key={c.title} className="flex gap-4 border-b px-5 py-4 last:border-b-0">
+            <span className="figure flex size-7 shrink-0 items-center justify-center rounded-md border text-sm text-muted-foreground">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{c.title}</span>
+                {result && <span className={`figure text-xs ${ok === n && result.registryMatches ? "text-mint" : "text-muted-foreground"}`}>{ok}/{n} passed</span>}
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{c.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 export function VerifyPage() {
   const [file, setFile] = useState<DisclosurePackage | null>(null);
   const [result, setResult] = useState<{ registryMatches: boolean; payments: CheckedPayment[] } | null>(null);
@@ -103,11 +136,7 @@ export function VerifyPage() {
               </ul>
             </Panel>
           )}
-          {!result && !checking && (
-            <Panel className="text-sm text-muted-foreground">
-              You learn the payments in the file and where they came from. You learn nothing about any other payment to the same person.
-            </Panel>
-          )}
+          <Checks result={result} />
         </div>
       </div>
     </>

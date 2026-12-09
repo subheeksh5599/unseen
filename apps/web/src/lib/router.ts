@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 
-export const ROUTES = ["receive", "pay", "disclose", "verify"] as const;
+export const ROUTES = ["overview", "receive", "pay", "disclose", "verify"] as const;
 export type Route = (typeof ROUTES)[number];
 
 function current(): Route {
   const h = location.hash.replace(/^#\/?/, "").split("?")[0] as Route;
-  return (ROUTES as readonly string[]).includes(h) ? h : "receive";
+  return (ROUTES as readonly string[]).includes(h) ? h : "overview";
 }
 
 const subscribe = (fn: () => void) => {
@@ -14,7 +14,7 @@ const subscribe = (fn: () => void) => {
 };
 
 export function useRoute(): Route {
-  return useSyncExternalStore(subscribe, current, () => "receive");
+  return useSyncExternalStore(subscribe, current, () => "overview");
 }
 
 export const go = (r: Route) => {

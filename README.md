@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Stack](https://img.shields.io/badge/Solidity%200.8.28%20·%20TypeScript%20·%20viem%20·%20Foundry-14151a)
 
-**[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
+**[ Live app ↗ ](https://unseen-xi-five.vercel.app/dashboard/)** · **[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
 
 </div>
 
@@ -32,7 +32,7 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
 | Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
 | Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
 | Aevum testnet deployment | **Live** | [contracts and 9 testnet transactions below](#live-on-aevum-testnet) |
-| Landing page + web app | Done, runs locally | landing at `/`, app at `/dashboard/` (Receive, Pay, Disclose, Verify); the full flow passes through the real UI on live testnet (`apps/web/e2e/flow.mjs`, last run in `apps/web/e2e/last-run.json`) |
+| Landing page + web app + relayer | **Live on Vercel** | [unseen-xi-five.vercel.app](https://unseen-xi-five.vercel.app) (landing), [/dashboard/](https://unseen-xi-five.vercel.app/dashboard/) (app), [/v1/health](https://unseen-xi-five.vercel.app/v1/health) (relayer). The full flow passes through the real UI against this deployment and live testnet (`apps/web/e2e/flow.mjs`) |
 
 ## Live on Aevum testnet
 
@@ -152,18 +152,27 @@ pnpm bench
 
 ## ▶ Open the app
 
+Live: **https://unseen-xi-five.vercel.app/dashboard/**. Locally:
+
 ```bash
 pnpm relayer        # terminal 1: needs apps/relayer/.env (RELAYER_PRIVATE_KEY with a little tQDAY)
 pnpm web:build      # builds apps/web into site/dashboard
 pnpm site           # terminal 2: landing at http://127.0.0.1:4174, app at /dashboard/
 ```
 
-Connect any browser wallet on Aevum testnet (the app adds the network for you). The app has four pages:
+Deploying is one Vercel project: the landing and app as static files, the relayer as one Node function at `/v1/*`. The only secret is `RELAYER_PRIVATE_KEY`, set as a sensitive Vercel env var.
+
+```bash
+pnpm deploy:vercel  # builds .vercel/output (static + function) and runs vercel deploy --prebuilt --prod
+```
+
+Connect any browser wallet on Aevum testnet (the app adds the network for you). The app has five pages:
 
 | Page | What you do there |
 |---|---|
-| Receive | sign once to unlock your keys, register for free, see your private payments, move one with the leak guard checking the destination as you type, or pay a supplier privately straight from it |
-| Pay | type an agent number or a wallet, see who it is, pay; the result shows what the chain sees beside what you see |
+| Overview | your private balance and payments (only after you unlock), your public wallet, the relayer's gas left, and public Unseen activity read from the contracts |
+| Payments | sign once to unlock your keys, register for free, see your private payments, move one with the leak guard checking the destination as you type, or pay a supplier privately straight from it |
+| Pay | type an agent number or a wallet, or pick from the ERC-8004 agents listed from QDay's registry; see who it is, pay; the result shows what the chain sees beside what you see |
 | Disclose | pick a month or single payments, add invoice numbers, download one file |
 | Verify | drop that file in; every payment is checked against Aevum and the recipient's published key |
 

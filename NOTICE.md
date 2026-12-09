@@ -29,6 +29,7 @@ Unseen's own code is MIT (see `LICENSE`). It builds on the following.
 | Part | Source | License |
 |---|---|---|
 | `site/` landing layout, styles and illustrations | adapted from the author's own earlier landing; words and art lettering rewritten by `scripts/site/reskin.py` | MIT |
+| `apps/web/src/kit/*` (widgets, charts, page header, segmented control, status badge) | same template, recoloured to one accent with chart glows removed | MIT |
 | `apps/web/src/components/ui/*` | shadcn dashboard + landing template (shadcnstore), base-ui flavour; license kept in that folder | MIT |
 | `apps/web/src/styles/shadcn-variants.css` | `shadcn` package `dist/tailwind.css` | MIT |
 | `@base-ui/react`, `react`, `zustand`, `lucide-react`, `tailwindcss`, `class-variance-authority`, `clsx`, `tailwind-merge` | app runtime | MIT / ISC |

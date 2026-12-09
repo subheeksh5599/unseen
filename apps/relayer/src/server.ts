@@ -7,7 +7,7 @@
 //   POST /v1/sweep             submit a signed withdrawal from a one-time address
 //   POST /v1/register          register a payment address for a wallet, relayer pays the gas
 
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from "node:http";
 import { getAddress, recoverTypedDataAddress, type Hex } from "viem";
 import { decodeMeta, explorerAddress, explorerTx, hexToBytes, metaAddressOf, registryAbi, resolveAgent } from "@unseen/core";
 import type { RelayerConfig } from "./config.ts";
@@ -62,7 +62,8 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(json);
 }
 
-export function createApp(cfg: RelayerConfig, sender = new Sender(cfg)) {
+/** The request handler on its own, so a serverless platform can call it directly. */
+export function createHandler(cfg: RelayerConfig, sender = new Sender(cfg)): RequestListener {
   const limiter = new RateLimiter(cfg.rateLimitPerMinute);
   const now = () => Math.floor(Date.now() / 1000);
   const ctx = () => ({ chainId: cfg.chainId, token: cfg.token, unseenPay: cfg.unseenPay, maxPayment: cfg.maxPayment, nowSeconds: now() });
@@ -139,7 +140,7 @@ export function createApp(cfg: RelayerConfig, sender = new Sender(cfg)) {
     throw new BadRequest("NOT_FOUND", "No such endpoint.", 404);
   }
 
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     const origin = req.headers.origin ?? "";
     const cors: Record<string, string> =
       cfg.corsOrigins.includes("*") || cfg.corsOrigins.includes(origin)
@@ -160,5 +161,9 @@ export function createApp(cfg: RelayerConfig, sender = new Sender(cfg)) {
       console.error("[relayer] unexpected", e);
       return send(res, 500, { error: { code: "INTERNAL", message: "Something went wrong on the relayer. Nothing was submitted twice; try again." } }, cors);
     }
-  });
+  };
+}
+
+export function createApp(cfg: RelayerConfig, sender = new Sender(cfg)) {
+  return createServer(createHandler(cfg, sender));
 }

@@ -15,7 +15,7 @@ export function ReceivePage() {
   const ready = !!keys && registration === "registered";
   return (
     <>
-      <PageTitle title="Receive">Payments sent to you land at one-time addresses. Only your keys can find them.</PageTitle>
+      <PageTitle title="Payments">Payments sent to you land at one-time addresses. Only your keys can find them.</PageTitle>
       {ready ? <Inbox /> : <Setup step={!account ? 1 : !keys ? 2 : 3} />}
     </>
   );
@@ -33,11 +33,11 @@ const STEPS = [
   },
 ];
 
-function Setup({ step }: { step: 1 | 2 | 3 }) {
+export function Setup({ step }: { step: 1 | 2 | 3 }) {
   const { unlock, register, busy, registration } = useApp();
   const [sent, setSent] = useState<Submitted | null>(null);
   return (
-    <Panel className="max-w-2xl p-0" data-testid="setup">
+    <Panel className="p-0" data-testid="setup">
       <ol>
         {STEPS.map((st, i) => {
           const n = i + 1;

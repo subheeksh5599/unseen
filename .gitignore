@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.*
+.env.local
 !.env.example
 contracts/out/
 contracts/cache/
@@ -15,3 +16,4 @@ apps/web/e2e/.keys.json
 apps/web/e2e/shots/
 apps/web/dist/
 apps/web/.hallmark/shots/
+.vercel/

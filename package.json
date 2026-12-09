@@ -14,11 +14,15 @@
     "web:dev": "pnpm --filter @unseen/web dev",
     "web:build": "pnpm --filter @unseen/web build",
     "site": "node scripts/site/serve.mjs 4174",
-    "test:ui": "cd apps/web && node --env-file=../../contracts/.env e2e/flow.mjs http://127.0.0.1:4174/dashboard/"
+    "test:ui": "cd apps/web && node --env-file=../../contracts/.env e2e/flow.mjs http://127.0.0.1:4174/dashboard/",
+    "deploy:vercel": "node scripts/vercel/build.mjs && vercel deploy --prebuilt --prod"
   },
   "packageManager": "pnpm@12.15.0",
   "license": "MIT",
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

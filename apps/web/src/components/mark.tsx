@@ -11,18 +11,22 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
+/** Same header as the template's PageHeader, so every page starts the same way. */
+export function PageTitle({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-8 max-w-2xl">
-      <h1 className="text-2xl font-medium text-foreground">{title}</h1>
-      {children && <p className="mt-2 text-muted-foreground">{children}</p>}
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="truncate font-heading text-2xl font-semibold">{title}</h1>
+        {children && <p className="text-sm text-muted-foreground">{children}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
 export function Panel({ className, children, ...rest }: React.ComponentProps<"section">) {
   return (
-    <section className={cn("rounded-xl border bg-card p-5", className)} {...rest}>
+    <section className={cn("rounded-2xl bg-card p-5 shadow-(--surface-shadow)", className)} {...rest}>
       {children}
     </section>
   );
@@ -54,7 +58,7 @@ export function TwoViews({
   className?: string;
 }) {
   return (
-    <div className={cn("grid overflow-hidden rounded-xl border sm:grid-cols-2", className)} data-testid="two-views">
+    <div className={cn("grid overflow-hidden rounded-2xl shadow-(--surface-shadow) sm:grid-cols-2", className)} data-testid="two-views">
       <div className="bg-background p-5">
         <div className="mb-4 text-sm text-faint">The chain sees</div>
         <dl className="grid gap-0">

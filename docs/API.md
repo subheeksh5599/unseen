@@ -1,6 +1,6 @@
 # Relayer HTTP API
 
-Base URL: wherever `apps/relayer` runs (default `http://localhost:8787`). JSON in, JSON out. Integers that can exceed 2^53 (amounts, timestamps) travel as decimal strings.
+Base URL: `https://unseen-xi-five.vercel.app` (the Vercel function in `apps/relayer/src/vercel.ts`), or wherever you run `apps/relayer` (default `http://localhost:8787`). JSON in, JSON out. Integers that can exceed 2^53 (amounts, timestamps) travel as decimal strings.
 
 The relayer never accepts keys. Any body with a field named like `privateKey`, `seed`, `mnemonic`, `trackingKey`, `spendingKey` or `stealthKey`, at any depth, is refused with `400 KEY_MATERIAL_REFUSED` before anything else happens.
 

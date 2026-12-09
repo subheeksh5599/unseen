@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeCheck, CircleSlash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageTitle, Panel, TwoViews, TxLink } from "@/components/mark";
-import { addressUrl, useApp, type Submitted, type Target } from "@/lib/store";
+import { addressUrl, listAgents, useApp, type AgentRow, type Submitted, type Target } from "@/lib/store";
+import { Widget, WidgetHeader } from "@/kit/widgets/widget";
+import { StatusBadge } from "@/kit/ui/status-badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Bot } from "lucide-react";
 import { parseTusd, short, tusd } from "@/lib/format";
 
 export function TargetCard({ target }: { target: Target }) {
@@ -45,6 +49,12 @@ export function PayPage() {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [result, setResult] = useState<{ sent: Submitted; oneTime: string; amount: bigint } | null>(null);
   const units = parseTusd(amount);
+  const lookup = (input: string) => {
+    setLookupError(null);
+    setTarget(null);
+    setResult(null);
+    resolve(input).then(setTarget, (err) => setLookupError(err.message));
+  };
   const tooMuch = units !== null && tusd8 !== null && units > tusd8;
 
   return (
@@ -56,10 +66,7 @@ export function PayPage() {
             className="grid gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              setLookupError(null);
-              setTarget(null);
-              setResult(null);
-              resolve(who).then(setTarget, (err) => setLookupError(err.message));
+              lookup(who);
             }}
           >
             <Label htmlFor="who">Pay to</Label>
@@ -124,6 +131,74 @@ export function PayPage() {
           )}
         </div>
       </div>
+      <AgentDirectory
+        onPick={(a) => {
+          setWho(a.agentId);
+          lookup(a.agentId);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
     </>
+  );
+}
+
+function AgentDirectory({ onPick }: { onPick: (a: AgentRow) => void }) {
+  const [agents, setAgents] = useState<AgentRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    listAgents().then(setAgents, (e) => setError(String(e?.message ?? e)));
+  }, []);
+  const ready = agents?.filter((a) => a.acceptsPrivate).length ?? 0;
+  return (
+    <Widget className="gap-0">
+      <WidgetHeader
+        title={
+          <span className="flex items-center gap-2">
+            Agents on Aevum
+            {agents && <StatusBadge tone={ready ? "success" : "muted"}>{ready} take private payments</StatusBadge>}
+          </span>
+        }
+        icon={Bot}
+      />
+      <p className="px-(--card-spacing) pt-1 pb-3 text-sm text-muted-foreground">From QDay's ERC-8004 identity registry. Pick one to pay it by its number.</p>
+      {error ? (
+        <p className="border-t px-(--card-spacing) py-6 text-sm text-muted-foreground">Could not read the registry: {error.slice(0, 120)}</p>
+      ) : !agents ? (
+        <div className="flex flex-col gap-2 border-t px-(--card-spacing) py-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-10" />
+          ))}
+        </div>
+      ) : (
+        <div className="max-h-[26rem] overflow-y-auto overscroll-contain border-t">
+          <table className="w-full min-w-[640px] text-sm" data-testid="agents">
+            <tbody>
+              {agents.map((a) => (
+                <tr key={a.agentId} className="border-b last:border-b-0">
+                  <td className="figure w-16 px-(--card-spacing) py-3 text-muted-foreground">#{a.agentId}</td>
+                  <td className="py-3 pe-4">
+                    <div className="font-medium">{a.name ?? "Unnamed agent"}</div>
+                    {a.description && <div className="line-clamp-1 max-w-md text-xs text-muted-foreground">{a.description}</div>}
+                  </td>
+                  <td className="figure hidden py-3 pe-4 text-muted-foreground md:table-cell">
+                    <a className="hover:text-foreground" href={addressUrl(a.wallet)} target="_blank" rel="noreferrer">
+                      {short(a.wallet)}
+                    </a>
+                  </td>
+                  <td className="py-3 pe-4">
+                    {a.acceptsPrivate ? <StatusBadge tone="success">Private payments on</StatusBadge> : <StatusBadge tone="muted">Not set up</StatusBadge>}
+                  </td>
+                  <td className="py-3 pe-(--card-spacing) text-end">
+                    <Button size="sm" variant="outline" onClick={() => onPick(a)}>
+                      Select
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Widget>
   );
 }

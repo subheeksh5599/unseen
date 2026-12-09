@@ -313,11 +313,8 @@ for name, ink in [("wordmark-dark", "#0D0B33"), ("wordmark-light", "#FFFFFF")]:
     )
 
 # ------------------------------------------------------------------ hosting
-vercel = json.loads((OUT / "vercel.json").read_text())
-relayer = __import__("os").environ.get("UNSEEN_RELAYER_URL", "").rstrip("/")
-vercel["rewrites"] = [{"source": "/v1/:path*", "destination": f"{relayer}/v1/:path*"}] if relayer else []
-vercel["redirects"] = [{"source": "/app", "destination": "/dashboard/", "permanent": True}]
-(OUT / "vercel.json").write_text(json.dumps(vercel, indent=2) + "\n")
+# Hosting (routes, headers, the relayer function) is built by scripts/vercel/build.mjs.
+(OUT / "vercel.json").unlink(missing_ok=True)
 
 # ------------------------------------------------------------------ guard
 left = []

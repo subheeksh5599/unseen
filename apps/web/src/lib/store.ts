@@ -2,7 +2,7 @@
 // signature per visit and never written to storage or sent anywhere.
 
 import { create } from "zustand";
-import { getAddress, isAddress, type Address, type Hex, type PublicClient } from "viem";
+import { getAddress, isAddress, parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
 import {
   AEVUM_IDENTITY_REGISTRY,
   TUSD8,
@@ -11,6 +11,8 @@ import {
   balanceOf,
   bytesToHex,
   checkSweep,
+  chunks,
+  fetchAnnouncements,
   computeStealthKey,
   decodeMeta,
   equalBytes,
@@ -58,6 +60,7 @@ export const cfg: UnseenConfig = {
 };
 
 export const client: PublicClient = makeClient(cfg);
+const registeredEvent = parseAbiItem("event StealthMetaAddressSet(address indexed registrant, uint256 indexed schemeId, bytes stealthMetaAddress)");
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addressUrl = (a: string) => `${EXPLORER}/address/${a}`;
 
@@ -105,10 +108,64 @@ export interface Row extends FoundPayment {
 
 export type Busy = { label: string } | null;
 
+export interface NetworkStats {
+  /** Every private payment UnseenPay announced, oldest first (public data). */
+  payments: { tx: Hex; block: bigint; timestamp: number }[];
+  /** Wallets that registered a payment address (public data). */
+  registrations: { registrant: Address; block: bigint; timestamp: number }[];
+  readAt: number;
+}
+
+export interface AgentRow {
+  agentId: string;
+  name?: string;
+  description?: string;
+  wallet: Address;
+  acceptsPrivate: boolean;
+}
+
+/** ERC-8004 agents on Aevum, read straight from QDay's identity registry. */
+let agentCache: Promise<AgentRow[]> | null = null;
+export function listAgents(max = 40): Promise<AgentRow[]> {
+  if (agentCache) return agentCache;
+  const load = (async (): Promise<AgentRow[]> => {
+    const ids = Array.from({ length: max }, (_, i) => BigInt(i + 1));
+    const found = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const a = await resolveAgent(client, cfg.identity, id);
+          const row: AgentRow = { agentId: id.toString(), name: a.name, description: a.description, wallet: a.wallet, acceptsPrivate: false };
+          const meta = await metaAddressOf(client, cfg.registry, a.wallet);
+          row.acceptsPrivate = !!usableMeta(meta);
+          return row;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return found.filter((x): x is AgentRow => x !== null);
+  })();
+  agentCache = load;
+  load.catch(() => {
+    agentCache = null;
+  });
+  return load;
+}
+
+export interface RelayerHealth {
+  ok: boolean;
+  relayer?: Address;
+  gasBalanceWei?: string;
+}
+
 interface State {
   // network
   block: bigint | null;
   relayerUp: boolean | null;
+  relayer: RelayerHealth | null;
+  network: NetworkStats | null;
+  networkError: string | null;
+  loadNetwork(): Promise<void>;
   // wallet
   wallets: WalletOption[];
   wallet: WalletOption | null;
@@ -155,6 +212,9 @@ const run = async <T,>(set: (p: Partial<State>) => void, label: string, fn: () =
 export const useApp = create<State>((set, get) => ({
   block: null,
   relayerUp: null,
+  relayer: null,
+  network: null,
+  networkError: null,
   wallets: [],
   wallet: null,
   account: null,
@@ -177,9 +237,16 @@ export const useApp = create<State>((set, get) => ({
     };
     tick();
     setInterval(tick, 6_000);
-    fetch("/v1/health")
-      .then((r) => set({ relayerUp: r.ok }))
-      .catch(() => set({ relayerUp: false }));
+    const health = () =>
+      fetch("/v1/health")
+        .then(async (r) => {
+          const j = r.ok ? await r.json() : null;
+          set({ relayerUp: r.ok, relayer: j ? { ok: true, relayer: j.relayer, gasBalanceWei: j.gasBalanceWei } : { ok: false } });
+        })
+        .catch(() => set({ relayerUp: false, relayer: { ok: false } }));
+    health();
+    setInterval(health, 60_000);
+    get().loadNetwork();
     discoverWallets((w) => {
       set({ wallets: [...get().wallets.filter((x) => x.id !== w.id), w] });
       // Restore a wallet that is already connected, without a prompt.
@@ -192,6 +259,34 @@ export const useApp = create<State>((set, get) => ({
   },
 
   dismissError: () => set({ error: null }),
+
+  async loadNetwork() {
+    try {
+      const head = await client.getBlockNumber({ cacheTime: 0 });
+      const anns = await fetchAnnouncements(client, cfg, cfg.fromBlock, head);
+      const regs: { registrant: Address; block: bigint }[] = [];
+      for (const [a, b] of chunks(cfg.fromBlock, head)) {
+        const logs = await client.getLogs({ address: cfg.registry, event: registeredEvent, fromBlock: a, toBlock: b });
+        for (const l of logs) regs.push({ registrant: l.args.registrant!, block: l.blockNumber! });
+      }
+      const blocks = [...new Set([...anns.map((x) => x.blockNumber), ...regs.map((x) => x.block)])];
+      const times = new Map<bigint, number>();
+      await Promise.all(blocks.map(async (n) => times.set(n, Number((await client.getBlock({ blockNumber: n })).timestamp))));
+      // Re-registrations replace a key; count each wallet once, at its first registration.
+      const firstReg = new Map<string, { registrant: Address; block: bigint; timestamp: number }>();
+      for (const r of regs) if (!firstReg.has(r.registrant)) firstReg.set(r.registrant, { ...r, timestamp: times.get(r.block)! });
+      set({
+        network: {
+          payments: anns.map((x) => ({ tx: x.txHash, block: x.blockNumber, timestamp: times.get(x.blockNumber)! })),
+          registrations: [...firstReg.values()],
+          readAt: Date.now(),
+        },
+        networkError: null,
+      });
+    } catch (e) {
+      set({ networkError: e instanceof Error ? e.message : String(e) });
+    }
+  },
 
   async connect(w) {
     await run(set, "Connecting your wallet", async () => {
@@ -263,6 +358,7 @@ export const useApp = create<State>((set, get) => ({
       set({ busy: { label: "Relayer is submitting the registration" } });
       const sent = await relay("/v1/register", { registrant: account, metaAddress: bytesToHex(keys.meta), signature });
       if (sent.status === "success") set({ registration: "registered" });
+      get().loadNetwork();
       return sent;
     });
   },
@@ -381,6 +477,7 @@ export const useApp = create<State>((set, get) => ({
         stealthAddress: p.stealthAddress, ephemeralPubKey: bytesToHex(p.ephemeralPubKey), metadata: bytesToHex(p.metadata), signature,
       });
       await get().refreshBalances();
+      get().loadNetwork();
       return { sent, oneTime: p.stealthAddress };
     });
   },
