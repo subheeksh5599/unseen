@@ -31,8 +31,32 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
 | Relayer (HTTP API) | Done, tested | 16 validation tests + full end-to-end on an Aevum fork through HTTP (`apps/relayer/test/e2e.fork.test.ts`) |
 | Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
 | Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
-| Aevum testnet deployment | **Pending** | deploy simulates at 1,978,787 gas; needs a funded deployer key (`pnpm deploy:contracts`) |
+| Aevum testnet deployment | **Live** | [contracts and 9 testnet transactions below](#live-on-aevum-testnet) |
 | Web app (pay / receive / disclose screens) | **Pending** | not built yet; every flow it needs is a tested library call |
+
+## Live on Aevum testnet
+
+| Contract | Address | Deploy tx |
+|---|---|---|
+| `ERC5564Announcer` | [`0x4fe2C1373Ab3D2d5E4fC33cfc9B95AEe9B941B88`](https://explorer-test.qday.info/address/0x4fe2C1373Ab3D2d5E4fC33cfc9B95AEe9B941B88) | [`0xc725a0df…fe17`](https://explorer-test.qday.info/tx/0xc725a0dfccedf7b5126f6adab66908ba26a00cc04605435e1f9f139774cdfe17) |
+| `ERC6538Registry` | [`0x2a9892B9c8171416651b0ff230A64341BADaa347`](https://explorer-test.qday.info/address/0x2a9892B9c8171416651b0ff230A64341BADaa347) | [`0xa30f73b9…981e`](https://explorer-test.qday.info/tx/0xa30f73b93e4c74d4ff66d01f0569fc4590743366452fdd38010834ab5f8a981e) |
+| `UnseenPay` | [`0x41770Fb497156db403Dbce9c08D9783B366088F1`](https://explorer-test.qday.info/address/0x41770Fb497156db403Dbce9c08D9783B366088F1) | [`0x34668c38…6435`](https://explorer-test.qday.info/tx/0x34668c38189ef92195b9e80399f63e13b86c76f47e7afd1644ea7d5ab2d16435) |
+| tUSD8 (QDay) | [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) | — |
+| ERC-8004 identity (QDay) | [`0x4Aa5cb072f836ed0Bc7fb69E2861F13862B7Ba6b`](https://explorer-test.qday.info/address/0x4Aa5cb072f836ed0Bc7fb69E2861F13862B7Ba6b) | — |
+
+One full run on live testnet through the relayer (`apps/relayer/scripts/live-run.ts`, record in `contracts/deployments/live-run.json`):
+
+| # | What happened | Transaction | Result |
+|---|---|---|---|
+| 1 | Recipient registers its payment address; relayer pays the gas, the wallet holds 0 tQDAY | [`0x05785693…1236`](https://explorer-test.qday.info/tx/0x0578569331424b9b27a534e5bdcf203e81449f96455e1b35fda1469252e01236) | success |
+| 2 | Supplier registers the same way | [`0xc6980be6…4c7c`](https://explorer-test.qday.info/tx/0xc6980be659b84e4789d44d867acc5aba5543ff53ade04c8758b67db055934c7c) | success |
+| 3 | Private payment, 2 tUSD8, to a one-time address | [`0x10dde1d9…8d12`](https://explorer-test.qday.info/tx/0x10dde1d9115176e7b60d3e238e3ec220b20d88828a452a06d0351062a3bb8d12) | success |
+| 4 | **Rogue relayer redirects a signed withdrawal to itself: tUSD8 reverts it** (balance untouched) | [`0x338665e0…6b07`](https://explorer-test.qday.info/tx/0x338665e09fbfcc3650e903d6af42369259772ccf1b3faf97241b17ea088f6b07) | reverted (by design) |
+| 5 | Withdrawal to the supplier: one signature, the one-time address holds 0 gas and ends at 0 tUSD8 | [`0xdca51c5f…2005`](https://explorer-test.qday.info/tx/0xdca51c5f17c2dc89056233cda70304c9d741121e8b0509572b2119ff4f0c2005) | success |
+| 6 | Second private payment, 1 tUSD8 | [`0x09aa27d2…2f1d`](https://explorer-test.qday.info/tx/0x09aa27d2521814fa693845cbc44b0e6ef4cfb22562dd48a1fb2cc61fca102f1d) | success |
+| 7 | Pay onward: one-time address → the supplier's own one-time address (stranger to stranger) | [`0x93143246…261c`](https://explorer-test.qday.info/tx/0x9314324685737c7be276e62e64872424ea47a1c806c2173ceadbac068fb1261c) | success |
+
+Checked off chain in the same run: a relayer request that swapped the one-time address was refused with `SIGNATURE_MISMATCH` before any gas was spent; the recipient's scan found the payment in 18 ms; the leak guard refused withdrawing to the recipient's own wallet (`REFUSE_REGISTRANT`) and back to the payer (`REFUSE_SENDER_ROUNDTRIP`); the accountant's check of the disclosed payment returned `ok`.
 
 ## The 20-second pitch
 
@@ -58,6 +82,7 @@ recipient's browser scans ◄─────────────────
 ## Table of contents
 
 - [Live status](#live-status)
+- [Live on Aevum testnet](#live-on-aevum-testnet)
 - [The 20-second pitch](#the-20-second-pitch)
 - [▶ See it in one command](#-see-it-in-one-command)
 - [What Unseen is NOT](#what-unseen-is-not)
@@ -291,11 +316,11 @@ There was no ERC-5564 announcer or ERC-6538 registry on Aevum (`eth_getCode` at 
 | Item | Status | Proof |
 |---|---|---|
 | ERC-8441 scheme 3 | Real | `packages/core/test/conformance.test.ts`, 31 checks against the ERC's vectors |
-| Contracts | Real, tested, not yet on testnet | `contracts/test/` |
+| Contracts | Real, deployed on testnet | `contracts/deployments/aevum-testnet.json`, `contracts/test/` |
 | Pay / withdraw against live tUSD8 code | Real on a fork | `contracts/test/UnseenPay.fork.t.sol`, `apps/relayer/test/e2e.fork.test.ts` |
 | Relayer API | Real | `apps/relayer/src/server.ts`, e2e test drives it over HTTP |
 | ERC-8004 lookup | Real against Aevum's registry | e2e `resolves a live ERC-8004 agent and reports whether it takes private payments` |
-| Testnet deployment and transaction hashes | **Pending** | needs a funded deployer key; `pnpm deploy:contracts` writes `contracts/deployments/aevum-testnet.json` |
+| Testnet deployment and transaction hashes | Real | [Live on Aevum testnet](#live-on-aevum-testnet), `contracts/deployments/live-run.json` |
 | Web app | **Pending** | not built |
 | Hosted relayer | **Pending** | runs locally today |
 | ML-DSA spending | **Not built** | spending is ECDSA; see Limitations |
@@ -343,8 +368,8 @@ The contracts take no fee, by design: a fee switch is an owner key, and an owner
 
 | Stage | Ships | Done when |
 |---|---|---|
-| Now | contracts, core, relayer, tests | 93 tests green in CI |
-| Next | testnet deployment, web app (register / pay agent #N / inbox / withdraw / disclose / verify), hosted relayer | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
+| Now | contracts live on testnet, core, relayer, tests | 93 tests green in CI; 9 testnet transactions |
+| Next | web app (register / pay agent #N / inbox / withdraw / disclose / verify), hosted relayer | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
 | Mainnet (QDay, February) | audited contracts, relayer with per-merchant keys and quotas | first merchant receives payments through it |
 | Later | ML-DSA spending once Aevum accounts support it; amount privacy through a confidential-token standard | the signature on a withdrawal is post-quantum |
 
@@ -361,6 +386,7 @@ contracts/
   src/UnseenPay.sol               pay + announce, commitment-bound
   src/interfaces/IERC3009.sol
   script/Deploy.s.sol             deploys all three, writes deployments/aevum-testnet.json
+  deployments/                    live addresses + live-run.json (every testnet tx hash)
   test/UnseenPay.t.sol            11 tests
   test/ERC6538Registry.t.sol      9 tests (registry + announcer)
   test/UnseenPay.fork.t.sol       2 tests against live tUSD8
@@ -371,6 +397,7 @@ packages/core/
   test/product.test.ts            22 tests
   bench/scan.bench.ts
 apps/relayer/
+  scripts/live-run.ts             full flow on live testnet through the relayer
   src/config.ts  validate.ts  sender.ts  server.ts  main.ts
   test/validate.test.ts           16 tests
   test/e2e.fork.test.ts           2 tests, full product on an Aevum fork

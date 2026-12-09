@@ -1,9 +1,9 @@
 {
   "note": "Measured on a local anvil fork of Aevum testnet (real tUSD8 bytecode). Testnet numbers are in deployments/.",
-  "forkedAtBlock": "5273775",
+  "forkedAtBlock": "5275635",
   "gasUsed": {
     "registerKeysOnBehalf": "996446",
-    "pay": "155148",
+    "pay": "155132",
     "sweep": "98214"
   },
   "scan": {
@@ -11,7 +11,7 @@
     "decapsulations": 1,
     "viewTagSkips": 0,
     "matches": 1,
-    "ms": 17
+    "ms": 10
   },
   "announcementBytes": {
     "ephemeralPubKey": 1121,

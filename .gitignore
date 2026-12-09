@@ -10,3 +10,4 @@ contracts/broadcast/**/dry-run/
 # private notes: runbooks and field research never ship
 RUNBOOK.md
 RESEARCH.md
+.live-run-keys.json

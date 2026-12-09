@@ -54,7 +54,10 @@ export class Sender {
   private queue: Promise<unknown> = Promise.resolve();
   private inFlight = new Map<string, Promise<Submitted>>();
 
-  constructor(private cfg: RelayerConfig) {
+  private cfg: RelayerConfig;
+
+  constructor(cfg: RelayerConfig) {
+    this.cfg = cfg;
     this.account = privateKeyToAccount(cfg.relayerKey);
     this.pub = makeClient(cfg);
     this.wallet = createWalletClient({

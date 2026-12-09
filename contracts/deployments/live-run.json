@@ -1,0 +1,97 @@
+{
+  "chainId": 44005,
+  "startedAt": "2026-12-09T10:47:24.720Z",
+  "contracts": {
+    "announcer": "0x4fe2C1373Ab3D2d5E4fC33cfc9B95AEe9B941B88",
+    "registry": "0x2a9892B9c8171416651b0ff230A64341BADaa347",
+    "unseenPay": "0x41770Fb497156db403Dbce9c08D9783B366088F1",
+    "token": "0x456569838f1d43009A91ebA4263147Afd7233483"
+  },
+  "payer": "0x6eb4d6377C0d1b2B96D0241f21Dadc778bfaB0d5",
+  "recipientRegistrant": "0x97A2C7bA50EdBA2b4Bb7C0EFC01603b395bb87C6",
+  "steps": [
+    {
+      "name": "register recipient (relayer paid gas)",
+      "txHash": "0x0578569331424b9b27a534e5bdcf203e81449f96455e1b35fda1469252e01236",
+      "gasUsed": "996434",
+      "registrant": "0x97A2C7bA50EdBA2b4Bb7C0EFC01603b395bb87C6",
+      "holdsGas": "0",
+      "explorer": "https://explorer-test.qday.info/tx/0x0578569331424b9b27a534e5bdcf203e81449f96455e1b35fda1469252e01236"
+    },
+    {
+      "name": "register supplier (relayer paid gas)",
+      "txHash": "0xc6980be659b84e4789d44d867acc5aba5543ff53ade04c8758b67db055934c7c",
+      "gasUsed": "996422",
+      "registrant": "0x5941261b2e0128Af242d3fCc676613aC14856fEd",
+      "holdsGas": "0",
+      "explorer": "https://explorer-test.qday.info/tx/0xc6980be659b84e4789d44d867acc5aba5543ff53ade04c8758b67db055934c7c"
+    },
+    {
+      "name": "relayer swaps the one-time address (refused, no gas)",
+      "status": 400,
+      "code": "SIGNATURE_MISMATCH"
+    },
+    {
+      "name": "private payment 2 tUSD8",
+      "txHash": "0x10dde1d9115176e7b60d3e238e3ec220b20d88828a452a06d0351062a3bb8d12",
+      "gasUsed": "155136",
+      "oneTimeAddress": "0x87ca3ac3df676fd15663501ba57f2d6d8efbbfd2",
+      "oneTimeBalance": "2000000",
+      "explorer": "https://explorer-test.qday.info/tx/0x10dde1d9115176e7b60d3e238e3ec220b20d88828a452a06d0351062a3bb8d12"
+    },
+    {
+      "name": "recipient scans and finds it",
+      "announcements": 1,
+      "matches": 1,
+      "amount": "2000000",
+      "ms": 18
+    },
+    {
+      "name": "leak guard",
+      "toOwnWallet": [
+        "REFUSE_REGISTRANT"
+      ],
+      "backToPayer": [
+        "REFUSE_SENDER_ROUNDTRIP"
+      ],
+      "toSupplierRefused": false
+    },
+    {
+      "name": "rogue relayer redirects a withdrawal to itself (tUSD8 reverts on chain)",
+      "txHash": "0x338665e09fbfcc3650e903d6af42369259772ccf1b3faf97241b17ea088f6b07",
+      "status": "reverted",
+      "oneTimeBalanceAfter": "2000000",
+      "explorer": "https://explorer-test.qday.info/tx/0x338665e09fbfcc3650e903d6af42369259772ccf1b3faf97241b17ea088f6b07"
+    },
+    {
+      "name": "withdraw to supplier, one signature",
+      "txHash": "0xdca51c5f17c2dc89056233cda70304c9d741121e8b0509572b2119ff4f0c2005",
+      "gasUsed": "98438",
+      "oneTimeGasHeld": "0",
+      "oneTimeBalanceAfter": "0",
+      "explorer": "https://explorer-test.qday.info/tx/0xdca51c5f17c2dc89056233cda70304c9d741121e8b0509572b2119ff4f0c2005"
+    },
+    {
+      "name": "accountant verifies the disclosed payment",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "name": "private payment 1 tUSD8",
+      "txHash": "0x09aa27d2521814fa693845cbc44b0e6ef4cfb22562dd48a1fb2cc61fca102f1d",
+      "oneTimeAddress": "0x57e0d17b1e1942ff9bb5c3e80a4f8f56f1530233",
+      "explorer": "https://explorer-test.qday.info/tx/0x09aa27d2521814fa693845cbc44b0e6ef4cfb22562dd48a1fb2cc61fca102f1d"
+    },
+    {
+      "name": "pay onward: one-time address -> supplier's one-time address",
+      "txHash": "0x9314324685737c7be276e62e64872424ea47a1c806c2173ceadbac068fb1261c",
+      "from": "0x57e0d17b1e1942ff9bb5c3e80a4f8f56f1530233",
+      "to": "0x048b3cb6e34afbd5331d4c26efd8e6f582f4bb53",
+      "supplierFinds": 1,
+      "explorer": "https://explorer-test.qday.info/tx/0x9314324685737c7be276e62e64872424ea47a1c806c2173ceadbac068fb1261c"
+    }
+  ],
+  "finishedAt": "2026-12-09T10:47:56.750Z",
+  "ok": true
+}

@@ -18,7 +18,10 @@ const MAX_BODY = 16 * 1024;
 
 export class RateLimiter {
   private hits = new Map<string, number[]>();
-  constructor(private perMinute: number) {}
+  private perMinute: number;
+  constructor(perMinute: number) {
+    this.perMinute = perMinute;
+  }
   allow(key: string, now = Date.now()): boolean {
     const recent = (this.hits.get(key) ?? []).filter((t) => now - t < 60_000);
     if (recent.length >= this.perMinute) {
