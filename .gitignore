@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+contracts/out/
+contracts/cache/
+contracts/broadcast/**/dry-run/
+*.log
+.DS_Store
+# private notes: runbooks and field research never ship
+RUNBOOK.md
+RESEARCH.md

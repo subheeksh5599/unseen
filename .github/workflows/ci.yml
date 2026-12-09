@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: foundry-rs/foundry-toolchain@v1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Contracts (unit + live-tUSD8 fork)
+        working-directory: contracts
+        env:
+          AEVUM_RPC_URL: https://rpc-test.qday.info
+        run: forge test -vv
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Core + relayer (incl. end to end on an Aevum fork)
+        env:
+          AEVUM_RPC_URL: https://rpc-test.qday.info
+        run: pnpm -r test

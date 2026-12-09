@@ -1,0 +1,445 @@
+<div align="center">
+
+# UNSEEN
+
+### Get paid in tUSD8 by your agent number. The payer sees your verified name; the chain sees a stranger.
+
+[![CI](https://github.com/subheeksh5599/unseen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/subheeksh5599/unseen/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-93%20passing-2ecc71)
+![Network](https://img.shields.io/badge/network-QDay%20Aevum%20testnet%2044005-6c5ce7)
+![Crypto](https://img.shields.io/badge/ERC--8441-ML--KEM--768%20%2B%20secp256k1-0b7285)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
+![Stack](https://img.shields.io/badge/Solidity%200.8.28%20·%20TypeScript%20·%20viem%20·%20Foundry-14151a)
+
+**[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
+
+</div>
+
+Unseen makes private stablecoin payments on QDay's Aevum network. A payer types an ERC-8004 agent number, sees that agent's verified wallet and card, and pays. The tUSD8 lands at a **fresh one-time address that nobody else can link to the recipient**, using the post-quantum hybrid stealth-address scheme from ERC-8441 (ML-KEM-768 plus secp256k1). The recipient finds the payment with a key that never leaves its browser, withdraws it with **one signature and zero gas**, and the app **refuses every withdrawal pattern that a 2023 study used to de-anonymize 48.5% of payments** on the largest stealth-payment system on Ethereum. When the accountant asks, the recipient hands over March and only March: each disclosed payment is checked against the chain, and nothing else leaks.
+
+```
+SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
+   verified name        a stranger's address      exactly the payments you chose
+```
+
+## Live status
+
+| Surface | Status | The evidence |
+|---|---|---|
+| ERC-8441 implementation | Done | all 31 conformance checks against the standard's own published vectors pass (`packages/core/test/conformance.test.ts`) |
+| Contracts (announcer, registry, UnseenPay) | Done, tested | 20 unit tests + 2 tests against the **live tUSD8 bytecode** on an Aevum fork |
+| Relayer (HTTP API) | Done, tested | 16 validation tests + full end-to-end on an Aevum fork through HTTP (`apps/relayer/test/e2e.fork.test.ts`) |
+| Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
+| Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
+| Aevum testnet deployment | **Pending** | deploy simulates at 1,978,787 gas; needs a funded deployer key (`pnpm deploy:contracts`) |
+| Web app (pay / receive / disclose screens) | **Pending** | not built yet; every flow it needs is a tested library call |
+
+## The 20-second pitch
+
+On a public chain every payment you receive is a public record: who paid you, how much, and everything else that wallet ever did. A freelancer's whole client list, a shop's daily takings and an agent's suppliers are one explorer search away. And Aevum is a post-quantum network, so "encrypted today" isn't enough. An adversary can store today's chain and break the elliptic-curve parts later.
+
+**Unseen fixes who-got-paid, with three things existing stealth payments get wrong:**
+
+1. **People leak themselves.** Withdrawing to the wallet that registered the keys, paying the sender back, emptying several payments into one wallet: these habits exposed about half the payments on the biggest deployment. Unseen **refuses** those withdrawals with a reason in plain language.
+2. **Relayers become custodians.** A relayer that can redirect funds is a honeypot. Unseen's relayer submits only what the user signed. The payer's signature **commits to the exact one-time address**, so a relayer that swaps it gets the transaction rejected by tUSD8 itself.
+3. **Privacy fails the accountant.** All-or-nothing viewing keys mean either no bookkeeping or no privacy. Unseen discloses **per payment**, verifiable on chain.
+
+```
+payer types "agent #12" ──► verified wallet + card (ERC-8004) ──► fresh one-time address (ERC-8441)
+        │                                                              │
+        └── signs once (EIP-3009, nonce = commitment) ──► UnseenPay: pay + announce, atomically
+                                                                       │
+recipient's browser scans ◄────────────────────────────────────────────┘
+        │
+        ├── withdraw: one signature, zero gas, leak guard first
+        └── disclose March: per-payment secrets, checked against the chain
+```
+
+## Table of contents
+
+- [Live status](#live-status)
+- [The 20-second pitch](#the-20-second-pitch)
+- [▶ See it in one command](#-see-it-in-one-command)
+- [What Unseen is NOT](#what-unseen-is-not)
+- [The problem I set out to solve](#the-problem-i-set-out-to-solve)
+- [What I built](#what-i-built)
+- [Architecture](#architecture)
+- [A payment, step by step](#a-payment-step-by-step)
+- [Where the guarantee is enforced](#where-the-guarantee-is-enforced)
+- [What the leak guard refuses](#what-the-leak-guard-refuses)
+- [Who controls what](#who-controls-what)
+- [How it uses QDay Aevum](#how-it-uses-qday-aevum)
+- [Engineering decisions & the traps that taught me something](#engineering-decisions--the-traps-that-taught-me-something)
+- [What's real vs pending — the honesty table](#whats-real-vs-pending--the-honesty-table)
+- [Attack → test](#attack--test)
+- [Limitations](#limitations)
+- [Security](#security)
+- [Who pays for this](#who-pays-for-this)
+- [Roadmap](#roadmap)
+- [Tech stack](#tech-stack)
+- [Project layout](#project-layout)
+- [Configuration](#configuration)
+- [Full command reference](#full-command-reference)
+- [How I'd deploy it](#how-id-deploy-it)
+- [Results and supporting records](#results-and-supporting-records)
+- [Tests](#tests)
+- [License](#license)
+
+## ▶ See it in one command
+
+Prerequisites: Node 24+, pnpm, Foundry.
+
+```bash
+git clone https://github.com/subheeksh5599/unseen && cd unseen
+pnpm install
+pnpm test:fork
+```
+
+`pnpm test:fork` forks Aevum testnet locally, runs our contracts against the real tUSD8 bytecode, then runs the whole product through the relayer's HTTP API. The contract half prints:
+
+```
+Ran 2 tests for test/UnseenPay.fork.t.sol:UnseenPayForkTest
+[PASS] test_fork_liveDomainMatches() (gas: 15767)
+[PASS] test_fork_payAndSweepWithRealTUSD8() (gas: 665455)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 9.85s (3.34s CPU time)
+```
+
+The end-to-end half registers keys gaslessly, pays privately, has a relayer try to swap the destination (refused), scans, refuses withdrawals to the recipient's own wallet and to the payer, withdraws to a supplier with zero gas, has a rogue relayer edit the recipient on chain (tUSD8 rejects it), discloses one payment and verifies it, then pays a supplier's own one-time address from a one-time address.
+
+Scan speed:
+
+```bash
+pnpm bench
+```
+
+```
+{
+  announcements: 1000,
+  matches: 10,
+  viewTagSkips: 987,
+  scanMs: 1538,
+  perAnnouncementMs: 1.538,
+  senderMsPerPayment: 2.084,
+  machine: 'Apple M5 x10, node v26.12.1'
+}
+```
+
+## What Unseen is NOT
+
+- **Not a mixer or a shielded pool.** No deposits are pooled. Each payment is one ordinary tUSD8 transfer to an address only the recipient can recognize.
+- **Not amount privacy.** Amounts and payers are public, as with any tUSD8 transfer. The payer is hidden only when the payer is itself a one-time address (see [pay onward](#a-payment-step-by-step)).
+- **Not a new cryptographic scheme.** The scheme is ERC-8441 (a draft standard), implemented from the spec and checked against its vectors. Stealth addresses as such have existed on Ethereum since 2021. What's new here is the layer around them: identity-bound payee lookup, the signature commitment, the leak guard, per-payment disclosure and gasless one-signature withdrawal on QDay.
+- **Not custodial.** No server ever holds a key or a balance. The relayer pays gas and nothing else.
+
+## The problem I set out to solve
+
+| Who | What leaks today |
+|---|---|
+| A freelancer paid in stablecoins | every client, every rate, to anyone who knows one address |
+| A shop | daily revenue and its customers, live |
+| An AI agent selling a service | its whole customer and supplier graph, which is its business |
+| Anyone, later | everything on chain today, once elliptic curves fall to a quantum computer |
+
+Stealth addresses solve the first three on paper. In practice the largest deployment on Ethereum had **48.5% of its payments linked** to their owners (arXiv:2308.01703) through four withdrawal habits. And a stealth-address wallet whose relayer can move funds is only as safe as that relayer's servers.
+
+## What I built
+
+| Piece | What it does | Where |
+|---|---|---|
+| ERC-8441 core | keygen, meta-address decode with every validation, one-time address generation, scanning, spend-key derivation | `packages/core/src/erc8441.ts` |
+| Wallet-derived keys | one signature rebuilds all keys on any device; nothing to store or back up | `packages/core/src/keys.ts` |
+| Commitment-bound payments | the EIP-3009 nonce is a hash of the one-time address and announcement | `packages/core/src/authorization.ts`, `contracts/src/UnseenPay.sol` |
+| Leak guard | refusal codes for every published linking heuristic | `packages/core/src/leakguard.ts` |
+| Per-payment disclosure | build and verify proofs from public data only | `packages/core/src/disclosure.ts` |
+| Client-side scanner | 1,000-block log reads, caller-filtered, priced from Transfer logs | `packages/core/src/scan.ts`, `packages/core/src/chain.ts` |
+| ERC-8004 lookup | agent number → wallet → card → registered payment address | `packages/core/src/chain.ts` |
+| Contracts | ERC-5564 announcer, ERC-6538 registry, UnseenPay | `contracts/src/` |
+| Relayer | validates, simulates, queues, submits; refuses key material | `apps/relayer/src/` |
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph People["People and agents"]
+    direction LR
+    P["Payer"]
+    R["Recipient<br/>person or ERC-8004 agent"]
+    A["Accountant"]
+  end
+  subgraph Client["packages/core — runs where the keys are"]
+    direction LR
+    K["keys.ts<br/>signature → keys"]
+    E["erc8441.ts<br/>one-time addresses"]
+    G["leakguard.ts<br/>refuses linking"]
+    D["disclosure.ts<br/>per-payment proofs"]
+  end
+  subgraph Relay["apps/relayer — pays gas, holds no user keys"]
+    direction LR
+    V["validate.ts<br/>signature + commitment"]
+    S["sender.ts<br/>simulate, queue, submit"]
+  end
+  subgraph Aevum["Aevum testnet 44005"]
+    direction LR
+    UP["UnseenPay"]
+    AN["ERC5564Announcer"]
+    RG["ERC6538Registry"]
+    T["tUSD8"]
+    ID["ERC-8004 identity"]
+  end
+  P -->|signed authorization| V
+  R -->|signed withdrawal| V
+  S --> UP
+  S --> T
+  S --> RG
+  UP --> T
+  UP --> AN
+  Client -->|eth_getLogs, reads| Aevum
+  D -->|one file| A
+```
+
+Only signatures cross from the client to the relayer, and only transactions a user signed cross from the relayer to the chain. The relayer decides *whether* to submit, never *what*. Full detail, including the sequence diagram of a payment, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### Relayer HTTP surface
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/v1/health` | chain, block, relayer gas |
+| GET | `/v1/config` | contract addresses for clients |
+| GET | `/v1/agents/:id` | ERC-8004 agent → wallet, card, `acceptsPrivatePayments` |
+| POST | `/v1/register` | gasless ERC-6538 registration |
+| POST | `/v1/pay` | private payment |
+| POST | `/v1/sweep` | withdrawal from a one-time address |
+
+Request and response examples: [docs/API.md](docs/API.md).
+
+## A payment, step by step
+
+1. **Recipient registers once.** The wallet signs a fixed message; HKDF turns the signature into the 128-byte ERC-8441 seed. The 1,250-byte meta-address goes into the ERC-6538 registry through `registerKeysOnBehalf`, so the recipient pays no gas.
+2. **Payer looks up the agent.** `resolveAgent` reads `getAgentWallet(id)` (falling back to `ownerOf`) and the agent card from Aevum's ERC-8004 registry, then the meta-address from the registry. The payer sees a verified name, not a raw address.
+3. **Payer makes a one-time address.** `generateStealthAddress` runs ML-KEM-768 encapsulation and ECDH, combines them with SHA3-256, and derives an address only the recipient can recognize.
+4. **Payer signs once.** A `ReceiveWithAuthorization` to UnseenPay, with `nonce = keccak256(PAY_TAG, oneTime, keccak(epk‖ct), keccak(viewTag))`.
+5. **UnseenPay settles.** It recomputes the nonce from its own arguments, pulls the tUSD8, forwards it to the one-time address and announces it, all in one transaction.
+6. **Recipient scans** announcements from UnseenPay only. The view tag drops 255 of 256 strangers' payments before the expensive check.
+7. **Recipient withdraws.** The leak guard runs; the one-time key signs one whole-balance `TransferWithAuthorization`; the relayer submits it. The one-time address never needs gas.
+8. **Or pays onward.** The one-time key signs a payment to a supplier's own one-time address through UnseenPay. On chain: one stranger paying another.
+9. **Recipient discloses** chosen payments; the accountant verifies each against the chain.
+
+## Where the guarantee is enforced
+
+| Guarantee | Module | The test that covers it |
+|---|---|---|
+| Implementation matches ERC-8441 byte for byte | `erc8441.ts` | `conformance.test.ts` (V1-01 to V3-19) |
+| A relayer cannot send a payment anywhere else | `UnseenPay.sol` + tUSD8 | `test_pay_relayerCannotRedirectToAnotherAddress`, `test_fork_payAndSweepWithRealTUSD8` |
+| Payment and announcement are inseparable | `UnseenPay.sol` (receive-authorization) | `test_pay_cannotBeFrontRunAsABareTransfer` |
+| A relayer cannot redirect a withdrawal | tUSD8 EIP-3009 | `test_sweep_editedRecipientIsRejectedByTheToken` |
+| Bad requests cost no gas | `validate.ts` + simulation | `rejects a swapped one-time address before spending gas` |
+| The relayer never takes keys | `validate.ts` | `the relayer never takes keys` suite |
+| One signature per one-time key | `leakguard.ts` + `sender.ts` | `a partial withdrawal is refused (one signature per one-time key)`, e2e `PARTIAL_SWEEP` |
+| A disclosure proves ownership and nothing more | `disclosure.ts` | `a disclosed payment verifies from public data; a different recipient's key does not` |
+| Same wallet, same keys, any device | `keys.ts` | `the same wallet always rebuilds the same keys` |
+
+## What the leak guard refuses
+
+| Linking habit (arXiv:2308.01703, Section 5) | Code | Result |
+|---|---|---|
+| Withdrawing to the wallet that registered the keys | `REFUSE_REGISTRANT` | refused |
+| Paying back the address that paid you | `REFUSE_SENDER_ROUNDTRIP` | refused |
+| Several one-time addresses emptying into one wallet | `REFUSE_COLLECTOR` | refused |
+| A personal gas-price habit | — | can't happen: one-time addresses never submit transactions |
+| Leaving part of a balance behind | `REFUSE_PARTIAL_SWEEP` | refused (app and relayer) |
+| Signing twice with a spent one-time key | `REFUSE_ALREADY_SPENT` | refused |
+| Moving money within minutes of receiving it | `WARN_QUICK_EXIT` | warning |
+
+Each refusal comes with a sentence a non-expert understands, for example: *"That's your public wallet. Sending there tells everyone this payment was yours, which is how most private payments get exposed. Pick a fresh address or pay a supplier directly."*
+
+## Who controls what
+
+| Party | Can | Cannot |
+|---|---|---|
+| Payer | choose amount, recipient, validity window; cancel an unused signature | see where the money goes next |
+| Recipient | find, spend, disclose its own payments | — |
+| Tracking-key holder | see all payments to that recipient | spend anything |
+| Accountant | verify the disclosed payments | see any other payment |
+| Relayer | refuse or delay | change a recipient, amount or announcement; touch funds; receive keys |
+| Deployer | nothing after deploy | upgrade, pause, take fees: there is no owner role |
+
+## How it uses QDay Aevum
+
+| Platform piece | How Unseen uses it |
+|---|---|
+| tUSD8 EIP-3009 | gasless payments **and** gasless withdrawals; `receiveWithAuthorization` makes pay+announce atomic; the free `bytes32` nonce carries the commitment |
+| ERC-8004 identity registry | "pay agent #N": wallet and card come from QDay's own deployment at `0x4Aa5…7Ba6b` |
+| Post-quantum positioning | the who-got-paid link is protected by ML-KEM-768 (FIPS 203) in a hybrid with ECDH, so harvest-now-decrypt-later doesn't work on it |
+| Low fees, 30M gas blocks | 1,121-byte announcements cost about 155,000 gas per payment (155,148 in the committed run) |
+| RPC limits | log scans in 1,000-block chunks, as the starter kit advises |
+| Shanghai rule set, legacy transactions | contracts compiled for Shanghai; relayer sends type-0 transactions |
+
+There was no ERC-5564 announcer or ERC-6538 registry on Aevum (`eth_getCode` at both standard addresses returns `0x`). Unseen deploys both, so any stealth-address wallet can use them afterwards.
+
+## Engineering decisions & the traps that taught me something
+
+- **`receiveWithAuthorization`, not `transferWithAuthorization`, for payments.** A signed plain transfer to a one-time address can be front-run into a transfer without the announcement, and the recipient never finds the money. Only `to` may execute a receive-authorization, so routing through UnseenPay makes the two inseparable.
+- **The nonce is the commitment.** EIP-3009 lets the signer choose any nonce. Using a hash of the destination and announcement gives commitment binding with no extra signature and no contract storage.
+- **Trust announcements from one caller.** ERC-5564's announcer is permissionless, and every announcement costs a scanner an ML-KEM decapsulation. Filtering on `caller = UnseenPay`, which only announces real payments, makes spam free to ignore.
+- **tUSD8 emits a three-topic event that isn't a Transfer.** `AuthorizationUsed(address indexed, bytes32 indexed)` has the same topic count and empty data; matching on topic count crashed the first fork run. The parser now matches the Transfer signature.
+- **viem caches the block number.** A scan run right after a payment stopped one block short of it; the end-to-end test caught it. The scanner now reads the head uncached.
+- **Vectors store addresses without `0x`.** The first conformance run failed two vectors on prefix alone; address comparison now normalizes.
+- **Shanghai, not Cancun.** Aevum rejects Cancun opcodes, so contracts compile with `evm_version = "shanghai"`.
+
+## What's real vs pending — the honesty table
+
+| Item | Status | Proof |
+|---|---|---|
+| ERC-8441 scheme 3 | Real | `packages/core/test/conformance.test.ts`, 31 checks against the ERC's vectors |
+| Contracts | Real, tested, not yet on testnet | `contracts/test/` |
+| Pay / withdraw against live tUSD8 code | Real on a fork | `contracts/test/UnseenPay.fork.t.sol`, `apps/relayer/test/e2e.fork.test.ts` |
+| Relayer API | Real | `apps/relayer/src/server.ts`, e2e test drives it over HTTP |
+| ERC-8004 lookup | Real against Aevum's registry | e2e `resolves a live ERC-8004 agent and reports whether it takes private payments` |
+| Testnet deployment and transaction hashes | **Pending** | needs a funded deployer key; `pnpm deploy:contracts` writes `contracts/deployments/aevum-testnet.json` |
+| Web app | **Pending** | not built |
+| Hosted relayer | **Pending** | runs locally today |
+| ML-DSA spending | **Not built** | spending is ECDSA; see Limitations |
+| Amount privacy | **Not built** | out of scope; see Roadmap |
+
+## Attack → test
+
+| The abuse | The test that answers it |
+|---|---|
+| Relayer swaps the one-time address | `test_pay_relayerCannotRedirectToAnotherAddress` |
+| Relayer swaps the ciphertext or view tag | `test_pay_relayerCannotSwapTheAnnouncement` |
+| Relayer changes the amount | `test_pay_relayerCannotChangeTheAmount` |
+| Observer front-runs the payer's signature | `test_pay_cannotBeFrontRunAsABareTransfer` |
+| Signature replayed | `test_pay_replayIsRejected` |
+| Expired signature | `test_pay_expiredAuthorizationIsRejected` |
+| Compromised relayer edits a withdrawal | `test_sweep_editedRecipientIsRejectedByTheToken` |
+| Registry signature replayed or malleated | `test_registerKeysOnBehalf_rejectsReplay`, `test_registerKeysOnBehalf_rejectsHighS` |
+| Someone registers a meta-address for you with a different payload | `test_registerKeysOnBehalf_rejectsASwappedMetaAddress` |
+| Request sneaks in a private key | `the relayer never takes keys` suite |
+| Hostile announcements | conformance V3-15 and V3-18 (skips, never errors) |
+
+## Limitations
+
+- **Payer and amount are public** unless the payer is itself a one-time address.
+- **Spending is ECDSA.** The one-sign-and-empty rule means a public key exposed by a withdrawal guards nothing afterwards, but the signature itself is not post-quantum. ML-DSA spending would need account support on Aevum.
+- **The registry entry is signed with the wallet's ECDSA key**, so a future quantum attacker could forge one for an unregistered wallet. Existing payments stay private.
+- **The relayer sees IP addresses.** Run your own, or submit directly; the signed data works without it.
+- **Timing and exact amounts can correlate** a payment with its withdrawal. `WARN_QUICK_EXIT` flags the first; nothing hides the second.
+- **ERC-8441 is a draft.** Its combiner vectors are marked provisional; this implementation reproduces them independently.
+- **Not audited.**
+
+## Security
+
+Threat model, trust table and what is deliberately not protected: [docs/SECURITY.md](docs/SECURITY.md). Report vulnerabilities through a private GitHub security advisory.
+
+## Who pays for this
+
+- **Merchants and agent operators** pay a monthly fee for a hosted relayer with their own limits and an accounting export, so customers never need gas.
+- **Accountants and auditors** pay per verified disclosure report, which is cheaper than reconciling private payments by hand.
+- **Wallets** integrate the open library free; the registry and announcer are public goods on Aevum.
+
+The contracts take no fee, by design: a fee switch is an owner key, and an owner key is a target.
+
+## Roadmap
+
+| Stage | Ships | Done when |
+|---|---|---|
+| Now | contracts, core, relayer, tests | 93 tests green in CI |
+| Next | testnet deployment, web app (register / pay agent #N / inbox / withdraw / disclose / verify), hosted relayer | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
+| Mainnet (QDay, February) | audited contracts, relayer with per-merchant keys and quotas | first merchant receives payments through it |
+| Later | ML-DSA spending once Aevum accounts support it; amount privacy through a confidential-token standard | the signature on a withdrawal is post-quantum |
+
+## Tech stack
+
+Solidity 0.8.28 (Shanghai) · Foundry · TypeScript on Node 24 (native type stripping) · viem · `@noble/post-quantum` (ML-KEM-768) · `@noble/curves` (secp256k1) · `@noble/hashes` · Vitest · GitHub Actions. Third-party licenses: [NOTICE.md](NOTICE.md).
+
+## Project layout
+
+```
+contracts/
+  src/ERC5564Announcer.sol        announcement log (ERC-5564)
+  src/ERC6538Registry.sol         meta-address registry (ERC-6538)
+  src/UnseenPay.sol               pay + announce, commitment-bound
+  src/interfaces/IERC3009.sol
+  script/Deploy.s.sol             deploys all three, writes deployments/aevum-testnet.json
+  test/UnseenPay.t.sol            11 tests
+  test/ERC6538Registry.t.sol      9 tests (registry + announcer)
+  test/UnseenPay.fork.t.sol       2 tests against live tUSD8
+  test/mocks/MockTUSD8.sol        revert strings match the live token
+packages/core/
+  src/erc8441.ts  keys.ts  leakguard.ts  authorization.ts  disclosure.ts  chain.ts  scan.ts
+  test/conformance.test.ts        31 tests, ERC-8441 vectors in test/vectors/
+  test/product.test.ts            22 tests
+  bench/scan.bench.ts
+apps/relayer/
+  src/config.ts  validate.ts  sender.ts  server.ts  main.ts
+  test/validate.test.ts           16 tests
+  test/e2e.fork.test.ts           2 tests, full product on an Aevum fork
+bench/results/                    measured gas and scan numbers
+docs/                             ARCHITECTURE, API, SECURITY, EVIDENCE
+```
+
+## Configuration
+
+Relayer (`apps/relayer/.env.example`):
+
+| Variable | Required | Default |
+|---|---|---|
+| `RELAYER_PRIVATE_KEY` | yes | — (fund with tQDAY only) |
+| `AEVUM_RPC_URL` | no | `https://rpc-test.qday.info` |
+| `ANNOUNCER_ADDRESS`, `REGISTRY_ADDRESS`, `UNSEEN_PAY_ADDRESS` | no | read from `contracts/deployments/aevum-testnet.json` |
+| `TOKEN_ADDRESS` | no | tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483` |
+| `IDENTITY_ADDRESS` | no | `0x4Aa5cb072f836ed0Bc7fb69E2861F13862B7Ba6b` |
+| `MAX_PAYMENT_UNITS` | no | `1000000000` (1,000 tUSD8) |
+| `RATE_LIMIT_PER_MINUTE` | no | `30` |
+| `CORS_ORIGINS` | no | `http://localhost:3000` |
+
+Contracts (`contracts/.env.example`): `AEVUM_RPC_URL`, `DEPLOYER_PRIVATE_KEY`, optional `TOKEN_ADDRESS`.
+
+## Full command reference
+
+```bash
+pnpm install
+pnpm test                 # contracts (fork tests skip without AEVUM_RPC_URL) + core + relayer
+pnpm test:fork            # live-tUSD8 fork tests + end to end through the relayer
+pnpm typecheck
+pnpm bench                # scan speed, writes bench/results/scan.json
+pnpm deploy:contracts     # needs AEVUM_RPC_URL and DEPLOYER_PRIVATE_KEY
+pnpm relayer              # needs apps/relayer/.env
+```
+
+## How I'd deploy it
+
+1. Get tQDAY from the faucet (`/faucet` in QDay's Discord or https://faucet.qday.info) for a deployer wallet and a relayer wallet.
+2. `pnpm deploy:contracts` and commit `contracts/deployments/aevum-testnet.json`.
+3. Run the relayer anywhere Node runs (`pnpm relayer`) with `RELAYER_PRIVATE_KEY` set and `CORS_ORIGINS` pointed at the web app.
+4. Keep the relayer wallet topped up with tQDAY; `/v1/health` reports its balance.
+
+## Results and supporting records
+
+| Record | File |
+|---|---|
+| Measured gas (`pay` 155,148 · withdrawal 98,214 · registration 996,446; ± a few dozen gas per run, since calldata cost depends on the random ciphertext's zero bytes) | `bench/results/fork-e2e.json` |
+| Scan speed (1.54 ms per announcement) | `bench/results/scan.json` |
+| Every platform fact, figure and source | [docs/EVIDENCE.md](docs/EVIDENCE.md) |
+| Third-party code and licenses | [NOTICE.md](NOTICE.md) |
+
+## Tests
+
+**93 passing.**
+
+| Suite | Runner | Tests |
+|---|---|---|
+| `contracts/test/UnseenPay.t.sol` | forge | 11 |
+| `contracts/test/ERC6538Registry.t.sol` (registry + announcer) | forge | 9 |
+| `contracts/test/UnseenPay.fork.t.sol` (live tUSD8) | forge | 2 |
+| `packages/core/test/conformance.test.ts` (ERC-8441 vectors) | vitest | 31 |
+| `packages/core/test/product.test.ts` | vitest | 22 |
+| `apps/relayer/test/validate.test.ts` | vitest | 16 |
+| `apps/relayer/test/e2e.fork.test.ts` (Aevum fork, HTTP) | vitest | 2 |
+| **Total** | | **93** |
+
+The fork suites need `AEVUM_RPC_URL`; without it they report as skipped. The `the relayer never takes keys` suite is table-driven: each forbidden field name is its own test.
+
+## License
+
+MIT, see [LICENSE](LICENSE). ERC-8441 test vectors are the standard's own (CC0).

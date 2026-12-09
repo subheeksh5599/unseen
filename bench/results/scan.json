@@ -1,0 +1,9 @@
+{
+  "announcements": 1000,
+  "matches": 10,
+  "viewTagSkips": 987,
+  "scanMs": 1538,
+  "perAnnouncementMs": 1.538,
+  "senderMsPerPayment": 2.084,
+  "machine": "Apple M5 x10, node v26.12.1"
+}

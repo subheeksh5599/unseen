@@ -1,0 +1,19 @@
+{
+  "name": "unseen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "pnpm test:contracts && pnpm -r test",
+    "test:contracts": "cd contracts && forge test",
+    "test:fork": "cd contracts && AEVUM_RPC_URL=https://rpc-test.qday.info forge test --mc Fork && cd ../apps/relayer && AEVUM_RPC_URL=https://rpc-test.qday.info npx vitest run test/e2e.fork.test.ts",
+    "typecheck": "pnpm -r typecheck",
+    "bench": "pnpm --filter @unseen/core bench",
+    "relayer": "pnpm --filter @unseen/relayer start",
+    "deploy:contracts": "cd contracts && forge script script/Deploy.s.sol --rpc-url $AEVUM_RPC_URL --private-key $DEPLOYER_PRIVATE_KEY --broadcast --legacy --slow"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  }
+}
