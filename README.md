@@ -5,13 +5,13 @@
 ### Get paid in tUSD8 by your agent number. The payer sees your verified name; the chain sees a stranger.
 
 [![CI](https://github.com/subheeksh5599/unseen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/subheeksh5599/unseen/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-93%20passing-2ecc71)
+![Tests](https://img.shields.io/badge/tests-95%20passing-2ecc71)
 ![Network](https://img.shields.io/badge/network-QDay%20Aevum%20testnet%2044005-6c5ce7)
 ![Crypto](https://img.shields.io/badge/ERC--8441-ML--KEM--768%20%2B%20secp256k1-0b7285)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Stack](https://img.shields.io/badge/Solidity%200.8.28%20·%20TypeScript%20·%20viem%20·%20Foundry-14151a)
 
-**[ Live app ↗ ](https://unseen-xi-five.vercel.app/dashboard/)** · **[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-vs-pending--the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
+**[ Live app ↗ ](https://unseen-xi-five.vercel.app/dashboard/)** · **[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-and-whats-pending-the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
 
 </div>
 
@@ -22,16 +22,18 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
    verified name        a stranger's address      exactly the payments you chose
 ```
 
+> **Try it live:** [unseen-xi-five.vercel.app/dashboard](https://unseen-xi-five.vercel.app/dashboard/). Connect any browser wallet; the app adds Aevum testnet (chain 44005) for you. You need a little tUSD8 from [QDay's faucet](https://faucet.qday.info) to pay, and **no tQDAY at all**: registering, paying and withdrawing are all gasless.
+
 ## Live status
 
 | Surface | Status | The evidence |
 |---|---|---|
 | ERC-8441 implementation | Done | all 31 conformance checks against the standard's own published vectors pass (`packages/core/test/conformance.test.ts`) |
 | Contracts (announcer, registry, UnseenPay) | Done, tested | 20 unit tests + 2 tests against the **live tUSD8 bytecode** on an Aevum fork |
-| Relayer (HTTP API) | Done, tested | 16 validation tests + full end-to-end on an Aevum fork through HTTP (`apps/relayer/test/e2e.fork.test.ts`) |
+| Relayer (HTTP API) | Done, tested, **live** | 17 unit tests + 3 end-to-end tests on an Aevum fork through HTTP, including two relayer instances racing for the same signer (`apps/relayer/test/e2e.fork.test.ts`) |
 | Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
 | Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
-| Aevum testnet deployment | **Live** | [contracts and 9 testnet transactions below](#live-on-aevum-testnet) |
+| Aevum testnet deployment | **Live** | [3 contracts and 12 testnet transactions below](#live-on-aevum-testnet) |
 | Landing page + web app + relayer | **Live on Vercel** | [unseen-xi-five.vercel.app](https://unseen-xi-five.vercel.app) (landing), [/dashboard/](https://unseen-xi-five.vercel.app/dashboard/) (app), [/v1/health](https://unseen-xi-five.vercel.app/v1/health) (relayer). The full flow passes through the real UI against this deployment and live testnet (`apps/web/e2e/flow.mjs`) |
 
 ## Live on Aevum testnet
@@ -58,9 +60,28 @@ One full run on live testnet through the relayer (`apps/relayer/scripts/live-run
 
 Checked off chain in the same run: a relayer request that swapped the one-time address was refused with `SIGNATURE_MISMATCH` before any gas was spent; the recipient's scan found the payment in 18 ms; the leak guard refused withdrawing to the recipient's own wallet (`REFUSE_REGISTRANT`) and back to the payer (`REFUSE_SENDER_ROUNDTRIP`); the accountant's check of the disclosed payment returned `ok`.
 
+And one run through the **real web app on the production deployment** (`apps/web/e2e/flow.mjs` against `unseen-xi-five.vercel.app`, record in `apps/web/e2e/last-run.json`), with a browser wallet clicking through the pages:
+
+| What happened | Transaction |
+|---|---|
+| Payer pays 0.50 tUSD8 privately from the Pay page | [`0x4d5e84d8…8d7b`](https://explorer-test.qday.info/tx/0x4d5e84d8f38689ba3141930ed3e255e862681853b5aa9cba44e29cb638d8387b) |
+| Recipient withdraws from the Payments page: one signature, no gas | [`0x17ac6a4e…ac63`](https://explorer-test.qday.info/tx/0x17ac6a4e14a9a8d34e83fd78505fdb9698331681685f9c840ff239bc3ec6ac63) |
+
+In between, the app's leak guard refused the recipient's own wallet, the payer's wallet, and a wallet that had already received from another one-time address; afterwards the recipient downloaded a disclosure and the Verify page checked it **6/6** against the chain.
+
+## What is post-quantum here, and what is not
+
+| Part | Today |
+|---|---|
+| **Who got paid.** Linking a one-time address to its recipient | **Post-quantum.** ML-KEM-768 (FIPS 203) in a hybrid with ECDH, per ERC-8441: an attacker must break **both**. A ledger copied today can't be de-anonymized later with a quantum computer. |
+| **Spending from a one-time address** | secp256k1 ECDSA, like every Aevum account today. Each one-time key signs **exactly once** and that signature empties the address (the leak guard enforces it), so a public key harvested from a withdrawal guards nothing afterwards. |
+| **Payer and amount** | Public, as with any tUSD8 transfer. |
+
+The quantum-safe part is the privacy, and it holds from the first payment. Signatures become post-quantum when Aevum accounts can sign with ML-DSA; the one-sign-and-empty rule is what keeps that gap small until then.
+
 ## The 20-second pitch
 
-On a public chain every payment you receive is a public record: who paid you, how much, and everything else that wallet ever did. A freelancer's whole client list, a shop's daily takings and an agent's suppliers are one explorer search away. And Aevum is a post-quantum network, so "encrypted today" isn't enough. An adversary can store today's chain and break the elliptic-curve parts later.
+On a public chain every payment you receive is a public record: who paid you, how much, and everything else that wallet ever did. A freelancer's whole client list, a shop's daily takings and an agent's suppliers are one explorer search away. Aevum is a post-quantum network, so "hidden today" isn't enough either: anyone can store today's chain and break the elliptic-curve parts later.
 
 **Unseen fixes who-got-paid, with three things existing stealth payments get wrong:**
 
@@ -83,6 +104,7 @@ recipient's browser scans ◄─────────────────
 
 - [Live status](#live-status)
 - [Live on Aevum testnet](#live-on-aevum-testnet)
+- [What is post-quantum here, and what is not](#what-is-post-quantum-here-and-what-is-not)
 - [The 20-second pitch](#the-20-second-pitch)
 - [▶ See it in one command](#-see-it-in-one-command)
 - [▶ Open the app](#-open-the-app)
@@ -96,7 +118,7 @@ recipient's browser scans ◄─────────────────
 - [Who controls what](#who-controls-what)
 - [How it uses QDay Aevum](#how-it-uses-qday-aevum)
 - [Engineering decisions & the traps that taught me something](#engineering-decisions--the-traps-that-taught-me-something)
-- [What's real vs pending — the honesty table](#whats-real-vs-pending--the-honesty-table)
+- [What's real and what's pending: the honesty table](#whats-real-and-whats-pending-the-honesty-table)
 - [Attack → test](#attack--test)
 - [Limitations](#limitations)
 - [Security](#security)
@@ -233,14 +255,14 @@ flowchart TB
     R["Recipient<br/>person or ERC-8004 agent"]
     A["Accountant"]
   end
-  subgraph Client["packages/core — runs where the keys are"]
+  subgraph Client["packages/core: runs where the keys are"]
     direction LR
     K["keys.ts<br/>signature → keys"]
     E["erc8441.ts<br/>one-time addresses"]
     G["leakguard.ts<br/>refuses linking"]
     D["disclosure.ts<br/>per-payment proofs"]
   end
-  subgraph Relay["apps/relayer — pays gas, holds no user keys"]
+  subgraph Relay["apps/relayer: pays gas, holds no user keys"]
     direction LR
     V["validate.ts<br/>signature + commitment"]
     S["sender.ts<br/>simulate, queue, submit"]
@@ -353,7 +375,7 @@ There was no ERC-5564 announcer or ERC-6538 registry on Aevum (`eth_getCode` at 
 - **Vectors store addresses without `0x`.** The first conformance run failed two vectors on prefix alone; address comparison now normalizes.
 - **Shanghai, not Cancun.** Aevum rejects Cancun opcodes, so contracts compile with `evm_version = "shanghai"`.
 
-## What's real vs pending — the honesty table
+## What's real and what's pending: the honesty table
 
 | Item | Status | Proof |
 |---|---|---|
@@ -410,7 +432,7 @@ The contracts take no fee, by design: a fee switch is an owner key, and an owner
 
 | Stage | Ships | Done when |
 |---|---|---|
-| Now | contracts live on testnet, core, relayer, tests | 93 tests green in CI; 9 testnet transactions |
+| Now | contracts on testnet, core, relayer, web app live on Vercel | 95 tests green in CI; 12 testnet transactions listed above; the full flow passes in the browser on the live site |
 | Next | hosted relayer and a public URL for the site | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
 | Mainnet (QDay, February) | audited contracts, relayer with per-merchant keys and quotas | first merchant receives payments through it |
 | Later | ML-DSA spending once Aevum accounts support it; amount privacy through a confidential-token standard | the signature on a withdrawal is post-quantum |
@@ -487,8 +509,10 @@ pnpm relayer              # needs apps/relayer/.env
 
 1. Get tQDAY from the faucet (`/faucet` in QDay's Discord or https://faucet.qday.info) for a deployer wallet and a relayer wallet.
 2. `pnpm deploy:contracts` and commit `contracts/deployments/aevum-testnet.json`.
-3. Run the relayer anywhere Node runs (`pnpm relayer`) with `RELAYER_PRIVATE_KEY` set and `CORS_ORIGINS` pointed at the web app.
-4. Keep the relayer wallet topped up with tQDAY; `/v1/health` reports its balance.
+3. Create a Vercel project from the repo and add `RELAYER_PRIVATE_KEY` as a **sensitive** environment variable. `vercel.json` runs `scripts/vercel/build.mjs`, which builds the landing page and the app as static files and bundles the relayer into one Node function at `/v1/*`. Every push to `main` then deploys itself; `pnpm deploy:vercel` deploys from your machine.
+4. Keep the relayer wallet topped up with tQDAY; `/v1/health` reports its balance and the Overview page shows how many payments it still covers.
+
+The relayer also runs as a plain Node server anywhere (`pnpm relayer`, with `CORS_ORIGINS` pointed at the web app).
 
 ## Results and supporting records
 
@@ -501,7 +525,7 @@ pnpm relayer              # needs apps/relayer/.env
 
 ## Tests
 
-**93 passing.**
+**95 passing.**
 
 | Suite | Runner | Tests |
 |---|---|---|
@@ -510,9 +534,11 @@ pnpm relayer              # needs apps/relayer/.env
 | `contracts/test/UnseenPay.fork.t.sol` (live tUSD8) | forge | 2 |
 | `packages/core/test/conformance.test.ts` (ERC-8441 vectors) | vitest | 31 |
 | `packages/core/test/product.test.ts` | vitest | 22 |
-| `apps/relayer/test/validate.test.ts` | vitest | 16 |
-| `apps/relayer/test/e2e.fork.test.ts` (Aevum fork, HTTP) | vitest | 2 |
-| **Total** | | **93** |
+| `apps/relayer/test/validate.test.ts` | vitest | 17 |
+| `apps/relayer/test/e2e.fork.test.ts` (Aevum fork, HTTP) | vitest | 3 |
+| **Total** | | **95** |
+
+Plus one browser run of the whole product: `apps/web/e2e/flow.mjs` drives the real app with an injected wallet through ten steps on live testnet (`pnpm test:ui`).
 
 The fork suites need `AEVUM_RPC_URL`; without it they report as skipped. The `the relayer never takes keys` suite is table-driven: each forbidden field name is its own test.
 

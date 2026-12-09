@@ -4,6 +4,7 @@ import type { Hex } from "viem";
 import { bytesToHex, generateStealthAddress, keygen, paymentCommitment, signAuthorization, TUSD8 } from "@unseen/core";
 import { BadRequest, parsePay, parseRegister, parseSweep, refuseKeyMaterial } from "../src/validate.ts";
 import { RateLimiter } from "../src/server.ts";
+import { isNonceClash } from "../src/sender.ts";
 
 const PK = "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a" as Hex;
 const payer = privateKeyToAccount(PK);
@@ -109,5 +110,16 @@ describe("rate limiter", () => {
     expect(r.allow("a", 2)).toBe(false);
     expect(r.allow("b", 2)).toBe(true);
     expect(r.allow("a", 61_000)).toBe(true);
+  });
+});
+
+describe("nonce races between relayer instances", () => {
+  it("retries only when another sender took the nonce", () => {
+    for (const m of ["nonce too low", "Nonce provided for the transaction is lower than the current nonce", "already known", "replacement transaction underpriced"]) {
+      expect(isNonceClash(new Error(m)), m).toBe(true);
+    }
+    for (const m of ["execution reverted: FiatTokenV2: invalid signature", "insufficient funds for gas * price + value", "timeout"]) {
+      expect(isNonceClash(new Error(m)), m).toBe(false);
+    }
   });
 });

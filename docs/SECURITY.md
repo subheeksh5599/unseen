@@ -39,6 +39,8 @@
 - **Disclosed payments are followable.** An accountant can trace the disclosed one-time addresses forward to where they were withdrawn.
 - **`ss` plus a one-time private key reveals the spending key.** `stealth_sk - H(ss) = spending_sk`. Unseen never exports one-time private keys; a user who exports one manually and also discloses that payment's `ss` exposes everything.
 - **The relayer is a liveness dependency, not a trust dependency.** If it is down, anyone can submit the same signed data directly to UnseenPay or tUSD8 with their own gas.
+- **The hosted relayer's rate limit is per instance.** On Vercel each function instance counts requests in its own memory, and a cold start resets the count. Abuse costs the relayer's tQDAY, never a user's funds, because every transaction it can send is already signed by the user. A shared store (Redis or similar) would make the limit global.
+- **Parallel relayer instances race for nonces.** Several Vercel instances share one signer. A send that loses the race takes the next free nonce and retries (up to four times); a lost race can't send a user's authorization twice, because tUSD8 marks each authorization nonce used.
 - **Not audited.** This is testnet software written during a build window.
 
 ## Reporting

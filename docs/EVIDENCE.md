@@ -31,7 +31,15 @@ Every figure in the README, with where it came from and how to re-read it.
 | sender cost | 2.1 ms per payment (ML-KEM encapsulation + ECDH + hashing) | same |
 | view-tag filtering | 987 of 990 non-matching announcements skipped at the tag (expected 1/256 false pass) | same |
 | announcement size | 1,121 B `ephemeralPubKey` + 1 B view tag | ERC-8441 wire shape, conformance V3-08 |
-| tests | 93 passing: 22 contract (20 unit + 2 live-token fork), 53 core (31 ERC-8441 conformance + 22 product), 18 relayer (16 validation + 2 end-to-end on a fork) | `forge test --json`, `vitest --reporter=json` |
+| tests | 95 passing: 22 contract (20 unit + 2 live-token fork), 53 core (31 ERC-8441 conformance + 22 product), 20 relayer (17 unit + 3 end-to-end on a fork) | `forge test --json`, `vitest --reporter=json` |
+| two relayer instances, one signer | 4 concurrent withdrawals split across two instances all land, 4 distinct transactions | fork test `two relayer instances sharing one key both land their transactions` |
+
+## Live runs on Aevum testnet
+
+| Run | Record | Transactions |
+|---|---|---|
+| Relayer script: register ×2, pay, rogue redirect (reverts), withdraw, pay, pay onward | `contracts/deployments/live-run.json` | listed in the README under "Live on Aevum testnet" |
+| Real web app on the production deployment (`https://unseen-xi-five.vercel.app/dashboard/`), 10 steps through the UI | `apps/web/e2e/last-run.json` | pay `0x4d5e84d8f38689ba3141930ed3e255e862681853b5aa9cba44e29cb638d8387b`, withdraw `0x17ac6a4e14a9a8d34e83fd78505fdb9698331681685f9c840ff239bc3ec6ac63`; disclosure verified 6/6 |
 
 ## The withdrawal-linking study
 

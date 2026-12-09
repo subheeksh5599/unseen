@@ -1,5 +1,6 @@
 // Submits transactions for users. One signer, one queue: Aevum transactions are sent strictly
-// in order so nonces never collide, every call is simulated first so a bad request costs no
+// in order so nonces never collide inside one process. On Vercel several instances can share
+// the signer, so a send that loses a nonce race takes the next free nonce and tries again; every call is simulated first so a bad request costs no
 // gas, and receipts are awaited with a timeout so a slow block never hangs a request.
 
 import {
@@ -47,6 +48,14 @@ export function plainRevert(err: unknown): BadRequest {
   return new BadRequest("CHAIN_REJECTED", "The chain rejected this transaction: " + (reason || text).slice(0, 200), 422);
 }
 
+const MAX_NONCE_ATTEMPTS = 4;
+
+/** True when the node refused a send only because another sender took that nonce first. */
+export function isNonceClash(err: unknown): boolean {
+  const text = err instanceof BaseError ? `${err.shortMessage} ${err.details ?? ""} ${err.message}` : String(err);
+  return /nonce too low|nonce has already been used|already known|replacement transaction underpriced|nonce.*(lower|higher) than/i.test(text);
+}
+
 export class Sender {
   readonly account: PrivateKeyAccount;
   readonly pub: PublicClient;
@@ -92,8 +101,16 @@ export class Sender {
     }
     const txHash = await this.serial(async () => {
       const gasPrice = await this.pub.getGasPrice();
-      // Aevum: legacy (type 0) transactions.
-      return this.wallet.writeContract({ ...request, type: "legacy", gasPrice, chain: this.wallet.chain, account: this.account });
+      for (let attempt = 1; ; attempt++) {
+        const nonce = await this.pub.getTransactionCount({ address: this.account.address, blockTag: "pending" });
+        try {
+          // Aevum: legacy (type 0) transactions.
+          return await this.wallet.writeContract({ ...request, type: "legacy", gasPrice, nonce, chain: this.wallet.chain, account: this.account });
+        } catch (e) {
+          if (!isNonceClash(e) || attempt >= MAX_NONCE_ATTEMPTS) throw e;
+          await new Promise((r) => setTimeout(r, 400 * attempt));
+        }
+      }
     });
     try {
       const r = await this.pub.waitForTransactionReceipt({ hash: txHash, timeout: this.cfg.receiptTimeoutMs, pollingInterval: 1_000 });

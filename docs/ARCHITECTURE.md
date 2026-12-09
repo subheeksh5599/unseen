@@ -175,6 +175,18 @@ Compiled with solc 0.8.28 for the Shanghai rule set (Aevum rejects Cancun opcode
 
 Measured gas on a fork of Aevum (`bench/results/fork-e2e.json`): `pay` 155,132 · `sweep` 98,214 · `registerKeysOnBehalf` 996,446 (it stores 1,250 bytes). Payment and withdrawal gas move by a few dozen units per run, because calldata cost depends on how many zero bytes the random ciphertext has. Deploying all three contracts simulates at 1,978,787 gas.
 
+## Hosting
+
+One Vercel project serves everything from one origin, so the app never needs CORS:
+
+| Path | What | Built from |
+|---|---|---|
+| `/` | landing page (static) | `site/` |
+| `/dashboard/` | the web app (static; client-side routes fall back to its `index.html`) | `apps/web`, built into `site/dashboard` |
+| `/v1/*` | the relayer, as one Node function | `apps/relayer/src/vercel.ts`, bundled with esbuild |
+
+`scripts/vercel/build.mjs` writes Vercel's Build Output API tree (`.vercel/output`), and `vercel.json` makes Git deploys run the same script, so a push and a local `pnpm deploy:vercel` produce identical deployments. Contract addresses come from the committed `contracts/deployments/aevum-testnet.json`; the only secret is `RELAYER_PRIVATE_KEY`, stored as a sensitive Vercel environment variable. The function is the same request handler as `pnpm relayer`; only the wrapper differs.
+
 ## What is post-quantum and what is not
 
 | Part | Security |

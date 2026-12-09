@@ -314,6 +314,40 @@ run("end to end on an Aevum fork", () => {
     );
   }, 240_000);
 
+  it("two relayer instances sharing one key both land their transactions (Vercel runs several)", async () => {
+    // A second, independent instance: its own queue, same signer, so their nonces race.
+    const second = createApp(cfg);
+    await new Promise<void>((r) => second.listen(0, r));
+    const api2 = `http://127.0.0.1:${(second.address() as AddressInfo).port}`;
+    try {
+      const keys = [0x51n, 0x52n, 0x53n, 0x54n].map((n) => toHex(n * 10n ** 70n + 7n, { size: 32 }) as Hex);
+      for (const k of keys) await dealToken(privateKeyToAccount(k).address, 250_000n);
+      const now = Number((await pub.getBlock()).timestamp);
+      const bodies = await Promise.all(
+        keys.map(async (k) => {
+          const a = privateKeyToAccount(k);
+          const s = await signAuthorization(k, "TransferWithAuthorization", sweepAuthorization(a.address, SUPPLIER, 250_000n, now));
+          return JSON.stringify({ from: s.from, to: s.to, value: s.value.toString(), validAfter: "0", validBefore: s.validBefore.toString(), nonce: s.nonce, signature: s.signature });
+        }),
+      );
+      const before = (await pub.readContract({ address: TUSD8.address, abi: tokenAbi, functionName: "balanceOf", args: [SUPPLIER] })) as bigint;
+      const results = await Promise.all(
+        bodies.map((body, i) =>
+          fetch((i % 2 ? api2 : api) + "/v1/sweep", { method: "POST", headers: { "content-type": "application/json" }, body }).then(async (r) => ({ status: r.status, json: (await r.json()) as any })),
+        ),
+      );
+      for (const r of results) {
+        expect(r.status, JSON.stringify(r.json)).toBe(200);
+        expect(r.json.status).toBe("success");
+      }
+      expect(new Set(results.map((r) => r.json.txHash)).size).toBe(4);
+      const after = (await pub.readContract({ address: TUSD8.address, abi: tokenAbi, functionName: "balanceOf", args: [SUPPLIER] })) as bigint;
+      expect(after - before).toBe(1_000_000n);
+    } finally {
+      second.close();
+    }
+  }, 120_000);
+
   it("resolves a live ERC-8004 agent and reports whether it takes private payments", async () => {
     const r = await fetch(api + "/v1/agents/1");
     const j = (await r.json()) as any;
