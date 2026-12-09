@@ -412,12 +412,13 @@ There was no ERC-5564 announcer or ERC-6538 registry on Aevum (`eth_getCode` at 
 |---|---|---|
 | ERC-8441 scheme 3 | Real | `packages/core/test/conformance.test.ts`, 31 checks against the ERC's vectors |
 | Contracts | Real, deployed on testnet | `contracts/deployments/aevum-testnet.json`, `contracts/test/` |
-| Pay / withdraw against live tUSD8 code | Real on a fork | `contracts/test/UnseenPay.fork.t.sol`, `apps/relayer/test/e2e.fork.test.ts` |
+| Pay / withdraw against live tUSD8 code | Real, on testnet and on a fork | `contracts/test/UnseenPay.fork.t.sol`, `apps/relayer/test/e2e.fork.test.ts` |
 | Relayer API | Real | `apps/relayer/src/server.ts`, e2e test drives it over HTTP |
-| ERC-8004 lookup | Real against Aevum's registry | e2e `resolves a live ERC-8004 agent and reports whether it takes private payments` |
+| ERC-8004 lookup and paying an agent by number | Real against Aevum's registry | agent #14, `contracts/deployments/demo-agent.json`; e2e `resolves a live ERC-8004 agent and reports whether it takes private payments` |
 | Testnet deployment and transaction hashes | Real | [Live on Aevum testnet](#live-on-aevum-testnet), `contracts/deployments/live-run.json` |
 | Web app | Real | `apps/web/`; driven end to end on testnet by `pnpm test:ui` |
-| Hosted relayer and public site URL | **Pending** | both run locally today (`pnpm relayer`, `pnpm site`) |
+| Hosted relayer and public site URL | Real, on Vercel | [unseen-xi-five.vercel.app](https://unseen-xi-five.vercel.app), [/v1/health](https://unseen-xi-five.vercel.app/v1/health); `apps/web/e2e/last-run.json` is a run against it |
+| Demo video | Real | [youtu.be/QtsdY-NC6QM](https://youtu.be/QtsdY-NC6QM) |
 | ML-DSA spending | **Not built** | spending is ECDSA; see Limitations |
 | Amount privacy | **Not built** | out of scope; see Roadmap |
 
