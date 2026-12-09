@@ -17,3 +17,4 @@ apps/web/e2e/shots/
 apps/web/dist/
 apps/web/.hallmark/shots/
 .vercel/
+X-POST.txt
