@@ -102,7 +102,7 @@ const auth = { from: payer, to: unseenPay, value: 12_500_000n, validAfter: 0n, v
 Response:
 
 ```json
-{ "txHash": "0x…", "status": "success", "blockNumber": "…", "gasUsed": "155148", "explorer": "https://explorer-test.qday.info/tx/0x…" }
+{ "txHash": "0x…", "status": "success", "blockNumber": "…", "gasUsed": "155132", "explorer": "https://explorer-test.qday.info/tx/0x…" }
 ```
 
 `status` is `pending` if no receipt arrived within `RECEIPT_TIMEOUT_MS`; the hash is still valid.

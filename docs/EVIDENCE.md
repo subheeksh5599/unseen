@@ -23,7 +23,7 @@ Every figure in the README, with where it came from and how to re-read it.
 
 | Figure | Value | Source |
 |---|---|---|
-| `UnseenPay.pay` gas | 155,148 (± a few dozen per run: calldata cost depends on the random ciphertext's zero bytes) | `bench/results/fork-e2e.json` (anvil fork of Aevum, live tUSD8 bytecode) |
+| `UnseenPay.pay` gas | 155,132 (± a few dozen per run: calldata cost depends on the random ciphertext's zero bytes) | `bench/results/fork-e2e.json` (anvil fork of Aevum, live tUSD8 bytecode) |
 | withdrawal (`transferWithAuthorization`) gas | 98,214 | same |
 | `registerKeysOnBehalf` gas (1,250-byte entry) | 996,446 | same |
 | deploy all three contracts | 1,978,787 gas (simulated) | `forge script script/Deploy.s.sol --fork-url …` |

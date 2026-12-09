@@ -173,7 +173,7 @@ Step 3 proves ownership: finding an `ss` that maps someone's spending key onto a
 
 Compiled with solc 0.8.28 for the Shanghai rule set (Aevum rejects Cancun opcodes) and deployed with legacy (type 0) transactions.
 
-Measured gas on a fork of Aevum (`bench/results/fork-e2e.json`): `pay` 155,148 · `sweep` 98,214 · `registerKeysOnBehalf` 996,446 (it stores 1,250 bytes). Payment and withdrawal gas move by a few dozen units per run, because calldata cost depends on how many zero bytes the random ciphertext has. Deploying all three contracts simulates at 1,978,787 gas.
+Measured gas on a fork of Aevum (`bench/results/fork-e2e.json`): `pay` 155,132 · `sweep` 98,214 · `registerKeysOnBehalf` 996,446 (it stores 1,250 bytes). Payment and withdrawal gas move by a few dozen units per run, because calldata cost depends on how many zero bytes the random ciphertext has. Deploying all three contracts simulates at 1,978,787 gas.
 
 ## What is post-quantum and what is not
 

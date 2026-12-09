@@ -295,7 +295,7 @@ Each refusal comes with a sentence a non-expert understands, for example: *"That
 | tUSD8 EIP-3009 | gasless payments **and** gasless withdrawals; `receiveWithAuthorization` makes pay+announce atomic; the free `bytes32` nonce carries the commitment |
 | ERC-8004 identity registry | "pay agent #N": wallet and card come from QDay's own deployment at `0x4Aa5…7Ba6b` |
 | Post-quantum positioning | the who-got-paid link is protected by ML-KEM-768 (FIPS 203) in a hybrid with ECDH, so harvest-now-decrypt-later doesn't work on it |
-| Low fees, 30M gas blocks | 1,121-byte announcements cost about 155,000 gas per payment (155,148 in the committed run) |
+| Low fees, 30M gas blocks | 1,121-byte announcements cost about 155,000 gas per payment (155,132 in the committed run) |
 | RPC limits | log scans in 1,000-block chunks, as the starter kit advises |
 | Shanghai rule set, legacy transactions | contracts compiled for Shanghai; relayer sends type-0 transactions |
 
@@ -445,7 +445,7 @@ pnpm relayer              # needs apps/relayer/.env
 
 | Record | File |
 |---|---|
-| Measured gas (`pay` 155,148 · withdrawal 98,214 · registration 996,446; ± a few dozen gas per run, since calldata cost depends on the random ciphertext's zero bytes) | `bench/results/fork-e2e.json` |
+| Measured gas (`pay` 155,132 · withdrawal 98,214 · registration 996,446; ± a few dozen gas per run, since calldata cost depends on the random ciphertext's zero bytes) | `bench/results/fork-e2e.json` |
 | Scan speed (1.54 ms per announcement) | `bench/results/scan.json` |
 | Every platform fact, figure and source | [docs/EVIDENCE.md](docs/EVIDENCE.md) |
 | Third-party code and licenses | [NOTICE.md](NOTICE.md) |

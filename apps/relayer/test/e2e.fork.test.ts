@@ -294,6 +294,8 @@ run("end to end on an Aevum fork", () => {
     expect(supplierScan.payments[0].payer?.toLowerCase()).toBe(p2.stealthAddress.toLowerCase());
 
     // Record measured gas and scan numbers for docs/EVIDENCE.md.
+    // Only on request (RECORD_RESULTS=1), so routine test runs never change committed numbers.
+    if (!process.env.RECORD_RESULTS) return;
     const out = resolve(import.meta.dirname, "../../../bench/results");
     mkdirSync(out, { recursive: true });
     writeFileSync(
