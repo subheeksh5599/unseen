@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Stack](https://img.shields.io/badge/Solidity%200.8.28%20·%20TypeScript%20·%20viem%20·%20Foundry-14151a)
 
-**[ Live app ↗ ](https://unseen-xi-five.vercel.app/dashboard/)** · **[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-and-whats-pending-the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
+**[ Demo video ↗ ](https://youtu.be/QtsdY-NC6QM)** · **[ Live app ↗ ](https://unseen-xi-five.vercel.app/dashboard/)** · **[ Run it ↓ ](#-see-it-in-one-command)** · **[ Architecture ↓ ](#architecture)** · **[ Honesty table ↓ ](#whats-real-and-whats-pending-the-honesty-table)** · **[ Relayer API ↗ ](docs/API.md)** · **[ Security ↗ ](docs/SECURITY.md)**
 
 </div>
 
@@ -22,6 +22,8 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
    verified name        a stranger's address      exactly the payments you chose
 ```
 
+> **Watch the demo (3 min):** [youtu.be/QtsdY-NC6QM](https://youtu.be/QtsdY-NC6QM), paying agent #14 by its number, the agent finding and moving the money, and an accountant verifying one payment.
+>
 > **Try it live:** [unseen-xi-five.vercel.app/dashboard](https://unseen-xi-five.vercel.app/dashboard/). Connect any browser wallet; the app adds Aevum testnet (chain 44005) for you. You need a little tUSD8 from [QDay's faucet](https://faucet.qday.info) to pay, and **no tQDAY at all**: registering, paying and withdrawing are all gasless.
 
 ## Live status
@@ -34,6 +36,7 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
 | Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
 | Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
 | Aevum testnet deployment | **Live** | [3 contracts and 15 testnet transactions below](#live-on-aevum-testnet) |
+| Demo video | **Published** | [youtu.be/QtsdY-NC6QM](https://youtu.be/QtsdY-NC6QM), recorded on the live site and live testnet |
 | Landing page + web app + relayer | **Live on Vercel** | [unseen-xi-five.vercel.app](https://unseen-xi-five.vercel.app) (landing), [/dashboard/](https://unseen-xi-five.vercel.app/dashboard/) (app), [/v1/health](https://unseen-xi-five.vercel.app/v1/health) (relayer). The full flow passes through the real UI against this deployment and live testnet (`apps/web/e2e/flow.mjs`) |
 
 ## Live on Aevum testnet
@@ -114,6 +117,7 @@ recipient's browser scans ◄─────────────────
 - [Live on Aevum testnet](#live-on-aevum-testnet)
 - [What is post-quantum here, and what is not](#what-is-post-quantum-here-and-what-is-not)
 - [The 20-second pitch](#the-20-second-pitch)
+- [▶ Watch the demo](#-watch-the-demo)
 - [▶ See it in one command](#-see-it-in-one-command)
 - [▶ Open the app](#-open-the-app)
 - [What Unseen is NOT](#what-unseen-is-not)
@@ -140,6 +144,25 @@ recipient's browser scans ◄─────────────────
 - [Results and supporting records](#results-and-supporting-records)
 - [Tests](#tests)
 - [License](#license)
+
+## ▶ Watch the demo
+
+[![Unseen demo: the agent's Payments page, with what the chain sees beside what the agent sees](docs/media/demo-poster.jpg)](https://youtu.be/QtsdY-NC6QM)
+
+Recorded on the live site against Aevum testnet, with two browser wallets (a payer and agent #14):
+
+| Time | What happens |
+|---|---|
+| 0:00 | The problem: every payment you receive is public |
+| 0:22 | Pay page: look up agent #14 by its number, see its verified name and wallet, pay 0.50 tUSD8 with one signature |
+| 0:39 | What you saw beside what the chain saw, then the transaction on the explorer: a fresh address nothing links to the agent |
+| 0:52 | The agent unlocks its keys with one signature and scans: its payments, each at its own one-time address |
+| 1:36 | It moves one payment onward to another one-time address, no gas, one signature |
+| 2:08 | Disclose: one payment with an invoice note, downloaded for the accountant |
+| 2:29 | Verify: the accountant's check against the chain passes |
+| 2:38 | Overview |
+
+Three short stretches where the browser wallet showed its own warning about the new site were cut; nothing else was edited.
 
 ## ▶ See it in one command
 
@@ -440,7 +463,7 @@ The contracts take no fee, by design: a fee switch is an owner key, and an owner
 
 | Stage | Ships | Done when |
 |---|---|---|
-| Now | contracts on testnet, core, relayer, web app live on Vercel | 95 tests green in CI; 15 testnet transactions listed above; the full flow passes in the browser on the live site |
+| Now | contracts on testnet, core, relayer, web app live on Vercel, demo video | 95 tests green in CI; 15 testnet transactions listed above; the full flow passes in the browser on the live site |
 | Next | hosted relayer and a public URL for the site | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
 | Mainnet (QDay, February) | audited contracts, relayer with per-merchant keys and quotas | first merchant receives payments through it |
 | Later | ML-DSA spending once Aevum accounts support it; amount privacy through a confidential-token standard | the signature on a withdrawal is post-quantum |
