@@ -9,7 +9,12 @@
     "typecheck": "pnpm -r typecheck",
     "bench": "pnpm --filter @unseen/core bench",
     "relayer": "pnpm --filter @unseen/relayer start",
-    "deploy:contracts": "cd contracts && forge script script/Deploy.s.sol --rpc-url $AEVUM_RPC_URL --private-key $DEPLOYER_PRIVATE_KEY --broadcast --legacy --slow"
+    "deploy:contracts": "cd contracts && forge script script/Deploy.s.sol --rpc-url $AEVUM_RPC_URL --private-key $DEPLOYER_PRIVATE_KEY --broadcast --legacy --slow",
+    "site:reskin": "python3 scripts/site/reskin.py",
+    "web:dev": "pnpm --filter @unseen/web dev",
+    "web:build": "pnpm --filter @unseen/web build",
+    "site": "node scripts/site/serve.mjs 4174",
+    "test:ui": "cd apps/web && node --env-file=../../contracts/.env e2e/flow.mjs http://127.0.0.1:4174/dashboard/"
   },
   "packageManager": "pnpm@12.15.0",
   "license": "MIT",

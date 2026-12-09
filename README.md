@@ -32,7 +32,7 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
 | Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
 | Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
 | Aevum testnet deployment | **Live** | [contracts and 9 testnet transactions below](#live-on-aevum-testnet) |
-| Web app (pay / receive / disclose screens) | **Pending** | not built yet; every flow it needs is a tested library call |
+| Landing page + web app | Done, runs locally | landing at `/`, app at `/dashboard/` (Receive, Pay, Disclose, Verify); the full flow passes through the real UI on live testnet (`apps/web/e2e/flow.mjs`, last run in `apps/web/e2e/last-run.json`) |
 
 ## Live on Aevum testnet
 
@@ -85,6 +85,7 @@ recipient's browser scans ◄─────────────────
 - [Live on Aevum testnet](#live-on-aevum-testnet)
 - [The 20-second pitch](#the-20-second-pitch)
 - [▶ See it in one command](#-see-it-in-one-command)
+- [▶ Open the app](#-open-the-app)
 - [What Unseen is NOT](#what-unseen-is-not)
 - [The problem I set out to solve](#the-problem-i-set-out-to-solve)
 - [What I built](#what-i-built)
@@ -148,6 +149,38 @@ pnpm bench
   machine: 'Apple M5 x10, node v26.12.1'
 }
 ```
+
+## ▶ Open the app
+
+```bash
+pnpm relayer        # terminal 1: needs apps/relayer/.env (RELAYER_PRIVATE_KEY with a little tQDAY)
+pnpm web:build      # builds apps/web into site/dashboard
+pnpm site           # terminal 2: landing at http://127.0.0.1:4174, app at /dashboard/
+```
+
+Connect any browser wallet on Aevum testnet (the app adds the network for you). The app has four pages:
+
+| Page | What you do there |
+|---|---|
+| Receive | sign once to unlock your keys, register for free, see your private payments, move one with the leak guard checking the destination as you type, or pay a supplier privately straight from it |
+| Pay | type an agent number or a wallet, see who it is, pay; the result shows what the chain sees beside what you see |
+| Disclose | pick a month or single payments, add invoice numbers, download one file |
+| Verify | drop that file in; every payment is checked against Aevum and the recipient's published key |
+
+`pnpm test:ui` drives all of it in two headless browsers (a recipient and a payer, each with a wallet whose key stays in Node) against live testnet. Last run:
+
+| Step | Result |
+|---|---|
+| recipient connected | address: 0xdf8Bea825303e6f2577B51b46fA3DC50FdaF9BF2 |
+| recipient inbox open | paymentsBefore: 3 |
+| payer paid 0.50 tUSD8 privately | [tx](https://explorer-test.qday.info/tx/0x341072cfda5b561887df775d9591bec998ae0ec56ea43f1b49e4cc48e4bc86bd) |
+| recipient found the payment | privateBalance: 1.00 tUSD8 |
+| leak guard refused the recipient's own wallet | passed |
+| leak guard refused paying the payer back | passed |
+| leak guard refused a second payment into the same wallet | passed |
+| recipient withdrew with one signature and no gas | [tx](https://explorer-test.qday.info/tx/0xace607bfef37a77798029c1c9ff4b238ceede353f111b3c817b34ef596aa3cfb) |
+| recipient downloaded a disclosure | payments: 4 |
+| accountant verified the disclosure | verified: 4/4 |
 
 ## What Unseen is NOT
 
@@ -321,8 +354,8 @@ There was no ERC-5564 announcer or ERC-6538 registry on Aevum (`eth_getCode` at 
 | Relayer API | Real | `apps/relayer/src/server.ts`, e2e test drives it over HTTP |
 | ERC-8004 lookup | Real against Aevum's registry | e2e `resolves a live ERC-8004 agent and reports whether it takes private payments` |
 | Testnet deployment and transaction hashes | Real | [Live on Aevum testnet](#live-on-aevum-testnet), `contracts/deployments/live-run.json` |
-| Web app | **Pending** | not built |
-| Hosted relayer | **Pending** | runs locally today |
+| Web app | Real | `apps/web/`; driven end to end on testnet by `pnpm test:ui` |
+| Hosted relayer and public site URL | **Pending** | both run locally today (`pnpm relayer`, `pnpm site`) |
 | ML-DSA spending | **Not built** | spending is ECDSA; see Limitations |
 | Amount privacy | **Not built** | out of scope; see Roadmap |
 
@@ -369,13 +402,13 @@ The contracts take no fee, by design: a fee switch is an owner key, and an owner
 | Stage | Ships | Done when |
 |---|---|---|
 | Now | contracts live on testnet, core, relayer, tests | 93 tests green in CI; 9 testnet transactions |
-| Next | web app (register / pay agent #N / inbox / withdraw / disclose / verify), hosted relayer | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
+| Next | hosted relayer and a public URL for the site | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
 | Mainnet (QDay, February) | audited contracts, relayer with per-merchant keys and quotas | first merchant receives payments through it |
 | Later | ML-DSA spending once Aevum accounts support it; amount privacy through a confidential-token standard | the signature on a withdrawal is post-quantum |
 
 ## Tech stack
 
-Solidity 0.8.28 (Shanghai) · Foundry · TypeScript on Node 24 (native type stripping) · viem · `@noble/post-quantum` (ML-KEM-768) · `@noble/curves` (secp256k1) · `@noble/hashes` · Vitest · GitHub Actions. Third-party licenses: [NOTICE.md](NOTICE.md).
+Solidity 0.8.28 (Shanghai) · Foundry · TypeScript on Node 24 (native type stripping) · viem · React 19 + Vite + Tailwind v4 (shadcn base-ui components) · zustand · Playwright · `@noble/post-quantum` (ML-KEM-768) · `@noble/curves` (secp256k1) · `@noble/hashes` · Vitest · GitHub Actions. Third-party licenses: [NOTICE.md](NOTICE.md).
 
 ## Project layout
 
@@ -402,6 +435,13 @@ apps/relayer/
   test/validate.test.ts           16 tests
   test/e2e.fork.test.ts           2 tests, full product on an Aevum fork
 bench/results/                    measured gas and scan numbers
+apps/web/
+  src/lib/store.ts                every chain read and relayer call; keys live in memory only
+  src/lib/wallet.ts               EIP-6963 wallets, adds and switches to Aevum
+  src/pages/                      receive, pay, disclose, verify
+  e2e/flow.mjs                    the whole product through the UI on live testnet
+site/                             landing page (built by scripts/site/reskin.py) + app in site/dashboard
+scripts/site/                     reskin.py (landing words and art), serve.mjs (one origin + /v1 proxy)
 docs/                             ARCHITECTURE, API, SECURITY, EVIDENCE
 ```
 

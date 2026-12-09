@@ -1,0 +1,56 @@
+{
+  "startedAt": "2026-12-09T11:21:08.767Z",
+  "base": "http://127.0.0.1:4174/dashboard/",
+  "steps": [
+    {
+      "name": "recipient connected",
+      "at": "2026-12-09T11:21:09.800Z",
+      "address": "0xdf8Bea825303e6f2577B51b46fA3DC50FdaF9BF2"
+    },
+    {
+      "name": "recipient inbox open",
+      "at": "2026-12-09T11:21:12.482Z",
+      "paymentsBefore": 3
+    },
+    {
+      "name": "payer paid 0.50 tUSD8 privately",
+      "at": "2026-12-09T11:21:17.521Z",
+      "tx": "https://explorer-test.qday.info/tx/0x341072cfda5b561887df775d9591bec998ae0ec56ea43f1b49e4cc48e4bc86bd"
+    },
+    {
+      "name": "recipient found the payment",
+      "at": "2026-12-09T11:21:20.424Z",
+      "privateBalance": "1.00 tUSD8"
+    },
+    {
+      "name": "leak guard refused the recipient's own wallet",
+      "at": "2026-12-09T11:21:20.903Z"
+    },
+    {
+      "name": "leak guard refused paying the payer back",
+      "at": "2026-12-09T11:21:20.910Z"
+    },
+    {
+      "name": "leak guard refused a second payment into the same wallet",
+      "at": "2026-12-09T11:21:21.062Z"
+    },
+    {
+      "name": "recipient withdrew with one signature and no gas",
+      "at": "2026-12-09T11:21:27.970Z",
+      "tx": "https://explorer-test.qday.info/tx/0xace607bfef37a77798029c1c9ff4b238ceede353f111b3c817b34ef596aa3cfb"
+    },
+    {
+      "name": "recipient downloaded a disclosure",
+      "at": "2026-12-09T11:21:28.483Z",
+      "payments": 4
+    },
+    {
+      "name": "accountant verified the disclosure",
+      "at": "2026-12-09T11:21:29.853Z",
+      "verified": "4/4"
+    }
+  ],
+  "destination": "0xc2c12E326087092BB64C2870Efb6080aaAcc8Da8",
+  "ok": true,
+  "finishedAt": "2026-12-09T11:21:29.999Z"
+}

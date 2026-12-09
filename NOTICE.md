@@ -24,4 +24,16 @@ Unseen's own code is MIT (see `LICENSE`). It builds on the following.
 | `forge-std` (vendored in `contracts/lib/forge-std`) | Foundry tests and scripts | MIT OR Apache-2.0 |
 | `vitest`, `typescript`, `@types/node` | tests and type checking (dev only) | MIT / Apache-2.0 |
 
+## Interface
+
+| Part | Source | License |
+|---|---|---|
+| `site/` landing layout, styles and illustrations | adapted from the author's own earlier landing; words and art lettering rewritten by `scripts/site/reskin.py` | MIT |
+| `apps/web/src/components/ui/*` | shadcn dashboard + landing template (shadcnstore), base-ui flavour; license kept in that folder | MIT |
+| `apps/web/src/styles/shadcn-variants.css` | `shadcn` package `dist/tailwind.css` | MIT |
+| `@base-ui/react`, `react`, `zustand`, `lucide-react`, `tailwindcss`, `class-variance-authority`, `clsx`, `tailwind-merge` | app runtime | MIT / ISC |
+| Alibaba PuHuiTi 2.0 | interface and display face | Alibaba PuHuiTi free license |
+| Geist Mono | figures and addresses | SIL OFL 1.1 (`apps/web/public/fonts/OFL.txt`) |
+| `playwright` | UI end-to-end harness (dev only) | Apache-2.0 |
+
 No code is copied from other projects. Where a design follows a public reference, the file says so in its header.

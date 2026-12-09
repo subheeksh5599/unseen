@@ -1,0 +1,175 @@
+/* Hallmark · app screen · direction (unslop): discreet, exact, a little warm; world: sealed envelopes and a ledger after hours; signature: every payment shown as two views, what the chain sees and what you see · brand from the landing: ink #0D0B33, mint #79EFBD, AlibabaPuHuiTi + Geist Mono */
+/* critique: chrome is graphite and quiet; mint is the one accent (primary action, the amount you see); violet stays on the landing; no gradients, glows or tracked capitals */
+/* waive F18: "sidebar-gap" is the template's zero-height spacer that reserves the rail width; "sidebar-trigger" is a 28px icon button, not an image slot */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "./shadcn-variants.css";
+
+@source "../";
+
+@custom-variant dark (&);
+
+@font-face {
+  font-family: "Unseen Sans";
+  src: url("/dashboard/fonts/AlibabaPuHuiTi-2-55-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Unseen Sans";
+  src: url("/dashboard/fonts/AlibabaPuHuiTi-2-75-SemiBold.ttf") format("truetype");
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/dashboard/fonts/GeistMono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* One graphite ramp with a trace of the landing's ink; mint is the only accent. */
+:root {
+  --font-ui: "Unseen Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-figure: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ink-950: #0e0e12;
+  --ink-900: #141419;
+  --ink-850: #1a1a20;
+  --ink-800: #212128;
+  --ink-600: #6b6b76;
+  --ink-500: #8c8c97;
+  --ink-300: #a9a9b3;
+  --ink-100: #ececf0;
+  --mint: #79efbd;
+  --mint-ink: #0d0b33;
+  --mint-quiet: color-mix(in oklch, #79efbd 14%, transparent);
+  --refuse: #e8837f;
+  --refuse-quiet: color-mix(in oklch, #e8837f 14%, transparent);
+  --warn: #e6c46b;
+
+  --background: var(--ink-950);
+  --foreground: var(--ink-100);
+  --card: var(--ink-900);
+  --card-foreground: var(--ink-100);
+  --popover: var(--ink-850);
+  --popover-foreground: var(--ink-100);
+  --primary: var(--mint);
+  --primary-foreground: var(--mint-ink);
+  --secondary: var(--ink-800);
+  --secondary-foreground: var(--ink-100);
+  --muted: var(--ink-850);
+  --muted-foreground: var(--ink-300);
+  --faint-foreground: var(--ink-500);
+  --accent: var(--ink-800);
+  --accent-foreground: var(--ink-100);
+  --destructive: var(--refuse);
+  --border: color-mix(in oklch, var(--ink-100) 9%, transparent);
+  --input: var(--ink-600);
+  --ring: var(--mint);
+  --radius: 0.625rem;
+
+  --sidebar: var(--ink-950);
+  --sidebar-foreground: var(--ink-300);
+  --sidebar-primary: var(--mint);
+  --sidebar-primary-foreground: var(--mint-ink);
+  --sidebar-accent: var(--ink-850);
+  --sidebar-accent-foreground: var(--ink-100);
+  --sidebar-border: color-mix(in oklch, var(--ink-100) 7%, transparent);
+  --sidebar-ring: var(--mint);
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-figure);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-mint: var(--mint);
+  --color-mint-quiet: var(--mint-quiet);
+  --color-refuse: var(--refuse);
+  --color-refuse-quiet: var(--refuse-quiet);
+  --color-warn: var(--warn);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}
+
+/* Figures and addresses: mono, tabular, no programming ligatures. */
+.figure {
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

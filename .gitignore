@@ -11,3 +11,7 @@ contracts/broadcast/**/dry-run/
 RUNBOOK.md
 RESEARCH.md
 .live-run-keys.json
+apps/web/e2e/.keys.json
+apps/web/e2e/shots/
+apps/web/dist/
+apps/web/.hallmark/shots/

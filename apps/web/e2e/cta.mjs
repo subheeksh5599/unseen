@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ channel: "chrome" });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("response", r => r.status() >= 400 && errs.push(r.status() + " " + r.url()));
+await p.goto("http://127.0.0.1:4174/");
+await p.waitForTimeout(1500);
+const ctas = await p.$$eval('a[href^="/dashboard"]', as => as.map(a => a.getAttribute("href")));
+await p.getByRole("link", { name: "Open App", exact: true }).first().click({ force: true });
+await p.waitForURL(/dashboard/);
+await p.locator("h1").waitFor();
+console.log(JSON.stringify({ ctas: [...new Set(ctas)], landedOn: p.url(), h1: await p.locator("h1").innerText(), errs }));
+await b.close();
