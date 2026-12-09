@@ -143,7 +143,10 @@ export function listAgents(max = 40): Promise<AgentRow[]> {
         }
       }),
     );
-    return found.filter((x): x is AgentRow => x !== null);
+    // Agents that can be paid privately first, then by number.
+    return found
+      .filter((x): x is AgentRow => x !== null)
+      .sort((a, b) => Number(b.acceptsPrivate) - Number(a.acceptsPrivate) || Number(a.agentId) - Number(b.agentId));
   })();
   agentCache = load;
   load.catch(() => {

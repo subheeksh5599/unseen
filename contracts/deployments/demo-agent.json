@@ -1,0 +1,46 @@
+{
+  "chainId": 44005,
+  "identity": "0x4Aa5cb072f836ed0Bc7fb69E2861F13862B7Ba6b",
+  "wallet": "0xc982d3190A080A2A3d3839e3155746704A62bA17",
+  "steps": [
+    {
+      "name": "mint ERC-8004 agent",
+      "at": "2026-12-09T15:17:53.907Z",
+      "txHash": "0xc176101d4cbe642786515958dfc668f625ce10c2f7051cdbc4d8222906e0bc08",
+      "agentId": "14",
+      "gasUsed": "569428",
+      "explorer": "https://explorer-test.qday.info/tx/0xc176101d4cbe642786515958dfc668f625ce10c2f7051cdbc4d8222906e0bc08"
+    },
+    {
+      "name": "register the agent's private payment address (relayer paid gas)",
+      "at": "2026-12-09T15:18:00.442Z",
+      "txHash": "0xa33ce6afcfab0476745858f4c89a9b630272623db4a1f11bc5a04812a569b761",
+      "gasUsed": "996434",
+      "explorer": "https://explorer-test.qday.info/tx/0xa33ce6afcfab0476745858f4c89a9b630272623db4a1f11bc5a04812a569b761"
+    },
+    {
+      "name": "Unseen Demo Desk",
+      "at": "2026-12-09T15:18:01.976Z",
+      "agentId": "14",
+      "wallet": "0xc982d3190A080A2A3d3839e3155746704A62bA17",
+      "acceptsPrivatePayments": true
+    },
+    {
+      "name": "pay agent #14 0.25 tUSD8 by number",
+      "at": "2026-12-09T15:18:06.958Z",
+      "txHash": "0x562dae06b7d14b9b243bf55f19495b694ef3b5b1f388d4e69f8bd70b46c6cdc3",
+      "gasUsed": "155160",
+      "oneTimeAddress": "0xc5e61507e6d33f2b42a4d590325302cd515625f1",
+      "explorer": "https://explorer-test.qday.info/tx/0x562dae06b7d14b9b243bf55f19495b694ef3b5b1f388d4e69f8bd70b46c6cdc3"
+    },
+    {
+      "name": "agent scans and finds it",
+      "at": "2026-12-09T15:18:10.396Z",
+      "amount": "250000",
+      "payments": 1,
+      "ms": 55
+    }
+  ],
+  "agentId": "14",
+  "ok": true
+}

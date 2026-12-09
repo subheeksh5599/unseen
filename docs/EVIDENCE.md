@@ -39,6 +39,7 @@ Every figure in the README, with where it came from and how to re-read it.
 | Run | Record | Transactions |
 |---|---|---|
 | Relayer script: register ×2, pay, rogue redirect (reverts), withdraw, pay, pay onward | `contracts/deployments/live-run.json` | listed in the README under "Live on Aevum testnet" |
+| Pay an agent by number: mint ERC-8004 agent #14, register its payment address, pay it, agent scans | `contracts/deployments/demo-agent.json` | mint `0xc176101d4cbe642786515958dfc668f625ce10c2f7051cdbc4d8222906e0bc08`, register `0xa33ce6afcfab0476745858f4c89a9b630272623db4a1f11bc5a04812a569b761`, pay `0x562dae06b7d14b9b243bf55f19495b694ef3b5b1f388d4e69f8bd70b46c6cdc3` |
 | Real web app on the production deployment (`https://unseen-xi-five.vercel.app/dashboard/`), 10 steps through the UI | `apps/web/e2e/last-run.json` | pay `0x6dce2251f5d42ff78120b96753934b62b34d2739d47961e1a04b0b2e339aedf6`, withdraw `0x1d05d1f7e93477f0e71f842c729423453c040ca98a1694242ff8cbdcebc291c8`; disclosure verified 7/7 |
 
 ## The withdrawal-linking study

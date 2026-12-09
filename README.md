@@ -33,7 +33,7 @@ SEEN BY THE PAYER  ≠  SEEN BY THE CHAIN  ≠  SEEN BY THE ACCOUNTANT
 | Relayer (HTTP API) | Done, tested, **live** | 17 unit tests + 3 end-to-end tests on an Aevum fork through HTTP, including two relayer instances racing for the same signer (`apps/relayer/test/e2e.fork.test.ts`) |
 | Leak guard | Done, tested | every refusal code has a test; the relayer enforces the full-sweep rule too |
 | Per-payment disclosure | Done, tested | verified against an on-chain announcement in the end-to-end run |
-| Aevum testnet deployment | **Live** | [3 contracts and 12 testnet transactions below](#live-on-aevum-testnet) |
+| Aevum testnet deployment | **Live** | [3 contracts and 15 testnet transactions below](#live-on-aevum-testnet) |
 | Landing page + web app + relayer | **Live on Vercel** | [unseen-xi-five.vercel.app](https://unseen-xi-five.vercel.app) (landing), [/dashboard/](https://unseen-xi-five.vercel.app/dashboard/) (app), [/v1/health](https://unseen-xi-five.vercel.app/v1/health) (relayer). The full flow passes through the real UI against this deployment and live testnet (`apps/web/e2e/flow.mjs`) |
 
 ## Live on Aevum testnet
@@ -59,6 +59,14 @@ One full run on live testnet through the relayer (`apps/relayer/scripts/live-run
 | 7 | Pay onward: one-time address → the supplier's own one-time address (stranger to stranger) | [`0x93143246…261c`](https://explorer-test.qday.info/tx/0x9314324685737c7be276e62e64872424ea47a1c806c2173ceadbac068fb1261c) | success |
 
 Checked off chain in the same run: a relayer request that swapped the one-time address was refused with `SIGNATURE_MISMATCH` before any gas was spent; the recipient's scan found the payment in 18 ms; the leak guard refused withdrawing to the recipient's own wallet (`REFUSE_REGISTRANT`) and back to the payer (`REFUSE_SENDER_ROUNDTRIP`); the accountant's check of the disclosed payment returned `ok`.
+
+Paying an agent **by its number**, end to end (`apps/relayer/scripts/demo-agent.ts` against the production relayer, record in `contracts/deployments/demo-agent.json`). Agent **#14, "Unseen Demo Desk"**, is ours, so anyone can try it from the Pay page:
+
+| What happened | Transaction |
+|---|---|
+| Mint ERC-8004 agent #14 on QDay's identity registry | [`0xc176101d…bc08`](https://explorer-test.qday.info/tx/0xc176101d4cbe642786515958dfc668f625ce10c2f7051cdbc4d8222906e0bc08) |
+| Register its private payment address (relayer paid the gas) | [`0xa33ce6af…b761`](https://explorer-test.qday.info/tx/0xa33ce6afcfab0476745858f4c89a9b630272623db4a1f11bc5a04812a569b761) |
+| Pay "agent #14" 0.25 tUSD8; it lands at a fresh one-time address, and the agent's keys find it in 55 ms | [`0x562dae06…cdc3`](https://explorer-test.qday.info/tx/0x562dae06b7d14b9b243bf55f19495b694ef3b5b1f388d4e69f8bd70b46c6cdc3) |
 
 And one run through the **real web app on the production deployment** (`apps/web/e2e/flow.mjs` against `unseen-xi-five.vercel.app`, record in `apps/web/e2e/last-run.json`), with a browser wallet clicking through the pages:
 
@@ -432,7 +440,7 @@ The contracts take no fee, by design: a fee switch is an owner key, and an owner
 
 | Stage | Ships | Done when |
 |---|---|---|
-| Now | contracts on testnet, core, relayer, web app live on Vercel | 95 tests green in CI; 12 testnet transactions listed above; the full flow passes in the browser on the live site |
+| Now | contracts on testnet, core, relayer, web app live on Vercel | 95 tests green in CI; 15 testnet transactions listed above; the full flow passes in the browser on the live site |
 | Next | hosted relayer and a public URL for the site | a stranger pays agent #N from the web app and the explorer shows only the one-time address |
 | Mainnet (QDay, February) | audited contracts, relayer with per-merchant keys and quotas | first merchant receives payments through it |
 | Later | ML-DSA spending once Aevum accounts support it; amount privacy through a confidential-token standard | the signature on a withdrawal is post-quantum |
