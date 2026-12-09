@@ -39,7 +39,7 @@ Every figure in the README, with where it came from and how to re-read it.
 | Run | Record | Transactions |
 |---|---|---|
 | Relayer script: register ×2, pay, rogue redirect (reverts), withdraw, pay, pay onward | `contracts/deployments/live-run.json` | listed in the README under "Live on Aevum testnet" |
-| Real web app on the production deployment (`https://unseen-xi-five.vercel.app/dashboard/`), 10 steps through the UI | `apps/web/e2e/last-run.json` | pay `0x4d5e84d8f38689ba3141930ed3e255e862681853b5aa9cba44e29cb638d8387b`, withdraw `0x17ac6a4e14a9a8d34e83fd78505fdb9698331681685f9c840ff239bc3ec6ac63`; disclosure verified 6/6 |
+| Real web app on the production deployment (`https://unseen-xi-five.vercel.app/dashboard/`), 10 steps through the UI | `apps/web/e2e/last-run.json` | pay `0x6dce2251f5d42ff78120b96753934b62b34d2739d47961e1a04b0b2e339aedf6`, withdraw `0x1d05d1f7e93477f0e71f842c729423453c040ca98a1694242ff8cbdcebc291c8`; disclosure verified 7/7 |
 
 ## The withdrawal-linking study
 

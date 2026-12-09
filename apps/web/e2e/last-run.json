@@ -1,56 +1,56 @@
 {
-  "startedAt": "2026-12-09T14:43:25.769Z",
+  "startedAt": "2026-12-09T15:12:50.041Z",
   "base": "https://unseen-xi-five.vercel.app/dashboard/",
   "steps": [
     {
       "name": "recipient connected",
-      "at": "2026-12-09T14:43:29.257Z",
+      "at": "2026-12-09T15:12:51.954Z",
       "address": "0xdf8Bea825303e6f2577B51b46fA3DC50FdaF9BF2"
     },
     {
       "name": "recipient inbox open",
-      "at": "2026-12-09T14:43:35.525Z",
-      "paymentsBefore": 5
+      "at": "2026-12-09T15:13:00.865Z",
+      "paymentsBefore": 6
     },
     {
       "name": "payer paid 0.50 tUSD8 privately",
-      "at": "2026-12-09T14:43:43.405Z",
-      "tx": "https://explorer-test.qday.info/tx/0x4d5e84d8f38689ba3141930ed3e255e862681853b5aa9cba44e29cb638d8387b"
+      "at": "2026-12-09T15:13:08.176Z",
+      "tx": "https://explorer-test.qday.info/tx/0x6dce2251f5d42ff78120b96753934b62b34d2739d47961e1a04b0b2e339aedf6"
     },
     {
       "name": "recipient found the payment",
-      "at": "2026-12-09T14:43:52.013Z",
+      "at": "2026-12-09T15:13:18.207Z",
       "privateBalance": "1.00 tUSD8"
     },
     {
       "name": "leak guard refused the recipient's own wallet",
-      "at": "2026-12-09T14:43:52.509Z"
+      "at": "2026-12-09T15:13:18.680Z"
     },
     {
       "name": "leak guard refused paying the payer back",
-      "at": "2026-12-09T14:43:52.518Z"
+      "at": "2026-12-09T15:13:18.684Z"
     },
     {
       "name": "leak guard refused a second payment into the same wallet",
-      "at": "2026-12-09T14:43:52.748Z"
+      "at": "2026-12-09T15:13:18.899Z"
     },
     {
       "name": "recipient withdrew with one signature and no gas",
-      "at": "2026-12-09T14:44:03.634Z",
-      "tx": "https://explorer-test.qday.info/tx/0x17ac6a4e14a9a8d34e83fd78505fdb9698331681685f9c840ff239bc3ec6ac63"
+      "at": "2026-12-09T15:13:44.877Z",
+      "tx": "https://explorer-test.qday.info/tx/0x1d05d1f7e93477f0e71f842c729423453c040ca98a1694242ff8cbdcebc291c8"
     },
     {
       "name": "recipient downloaded a disclosure",
-      "at": "2026-12-09T14:44:04.126Z",
-      "payments": 6
+      "at": "2026-12-09T15:13:45.265Z",
+      "payments": 7
     },
     {
       "name": "accountant verified the disclosure",
-      "at": "2026-12-09T14:44:05.051Z",
-      "verified": "6/6"
+      "at": "2026-12-09T15:13:46.089Z",
+      "verified": "7/7"
     }
   ],
-  "destination": "0x0a234F5782ec20deE41584c596D1Aed169F36152",
+  "destination": "0x112607699264d9AD2165012A77D675EDe93B8D9e",
   "ok": true,
-  "finishedAt": "2026-12-09T14:44:05.320Z"
+  "finishedAt": "2026-12-09T15:13:46.232Z"
 }

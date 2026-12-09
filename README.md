@@ -64,10 +64,10 @@ And one run through the **real web app on the production deployment** (`apps/web
 
 | What happened | Transaction |
 |---|---|
-| Payer pays 0.50 tUSD8 privately from the Pay page | [`0x4d5e84d8…8d7b`](https://explorer-test.qday.info/tx/0x4d5e84d8f38689ba3141930ed3e255e862681853b5aa9cba44e29cb638d8387b) |
-| Recipient withdraws from the Payments page: one signature, no gas | [`0x17ac6a4e…ac63`](https://explorer-test.qday.info/tx/0x17ac6a4e14a9a8d34e83fd78505fdb9698331681685f9c840ff239bc3ec6ac63) |
+| Payer pays 0.50 tUSD8 privately from the Pay page | [`0x6dce2251…edf6`](https://explorer-test.qday.info/tx/0x6dce2251f5d42ff78120b96753934b62b34d2739d47961e1a04b0b2e339aedf6) |
+| Recipient withdraws from the Payments page: one signature, no gas | [`0x1d05d1f7…91c8`](https://explorer-test.qday.info/tx/0x1d05d1f7e93477f0e71f842c729423453c040ca98a1694242ff8cbdcebc291c8) |
 
-In between, the app's leak guard refused the recipient's own wallet, the payer's wallet, and a wallet that had already received from another one-time address; afterwards the recipient downloaded a disclosure and the Verify page checked it **6/6** against the chain.
+In between, the app's leak guard refused the recipient's own wallet, the payer's wallet, and a wallet that had already received from another one-time address; afterwards the recipient downloaded a disclosure and the Verify page checked it **7/7** against the chain.
 
 ## What is post-quantum here, and what is not
 
